@@ -1,7 +1,7 @@
 name: Build Meridian Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/meridian-home-apk-build"]
     paths:
       - "Meridian-source.zip"
       - ".github/workflows/import-meridian.yml"
