@@ -6,6 +6,7 @@ on:
       - "Meridian-source.zip"
       - ".github/workflows/import-meridian.yml"
       - "patches/meridian-home.patch"
+      - "patches/apply-meridian-refresh.mjs"
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,9 @@ jobs:
           test -f package.json
           test -f package-lock.json
           test -f android/app/build.gradle
+
+      - name: Validate Meridian refresh script
+        run: node --check patches/apply-meridian-refresh.mjs
 
       - name: Apply Meridian home and notification changes
         run: node patches/apply-meridian-refresh.mjs
