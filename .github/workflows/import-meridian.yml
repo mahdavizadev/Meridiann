@@ -25,7 +25,7 @@ jobs:
       - name: Extract the committed Meridian source
         run: |
           test -f Meridian-source.zip
-          unzip -q Meridian-source.zip -d .
+          unzip -qo Meridian-source.zip -d .
           test -f package.json
           test -f package-lock.json
           test -f android/app/build.gradle
