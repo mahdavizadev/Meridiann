@@ -8,8 +8,9 @@
 ## Build
 - GitHub Actions extracts the committed `Meridian-source.zip`, applies the reviewed home-screen patch, installs locked dependencies, type-checks, runs Meridian tests, syncs Capacitor, and builds a debug APK.
 - The workflow uploads the APK as `Meridian-debug-APK`.
+- The same workflow runs on the feature branch so the exact proposed commit can be built before merging.
 
 ## Verification
 - Source patch and workflow are committed on a feature branch; not yet merged.
 - Tests and APK build have not run yet.
-- No APK is available until the branch is merged and GitHub Actions completes successfully.
+- No APK is available until GitHub Actions completes successfully.
