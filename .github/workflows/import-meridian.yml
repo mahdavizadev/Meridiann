@@ -1,11 +1,11 @@
 name: Import Meridian and build APK
-# The repository stores the source as Meridian-source.zip; extract it before checks/build.
+# The source is uploaded as a ZIP; extract it before checks/build.
 
 on:
   push:
     branches: [main]
     paths:
-      - "Meridian-source.zip"
+      - "Meridian-source-updated.zip"
   workflow_dispatch:
 
 permissions:
@@ -25,8 +25,8 @@ jobs:
 
       - name: Extract Meridian source archive
         run: |
-          test -f Meridian-source.zip
-          unzip -q -o Meridian-source.zip -d .
+          test -f Meridian-source-updated.zip
+          unzip -q -o Meridian-source-updated.zip -d .
           test -f package.json
           test -f android/app/build.gradle
           echo "Extracted Meridian source; continuing with the Android build."
@@ -76,7 +76,7 @@ jobs:
       - name: Package extracted Meridian source ZIP
         run: |
           zip -qr Meridian-latest-source.zip . \
-            -x '.git/*' 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'Meridian-source.zip'
+            -x '.git/*' 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'Meridian-source-updated.zip'
 
       - name: Upload source ZIP
         uses: actions/upload-artifact@v4
