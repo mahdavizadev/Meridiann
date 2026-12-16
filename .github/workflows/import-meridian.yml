@@ -1,0 +1,95 @@
+name: Import Meridian and build APK
+# The source is uploaded as a ZIP; extract it before checks/build.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Meridian-source-updated.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-meridian
+  cancel-in-progress: false
+
+jobs:
+  import-and-build:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract Meridian source archive
+        run: |
+          test -f Meridian-source-updated.zip
+          unzip -q -o Meridian-source-updated.zip -d .
+          test -f package.json
+          test -f android/app/build.gradle
+          echo "Extracted Meridian source; continuing with the Android build."
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found under $ANDROID_HOME/cmdline-tools"
+            find "$ANDROID_HOME" -maxdepth 4 -type f -name sdkmanager -print || true
+            exit 1
+          fi
+          echo "Using SDK manager: $SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Run Meridian tests
+        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts
+
+      - name: Sync Capacitor Android project
+        run: npm run cap:sync
+
+      - name: Build installable debug APK
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+
+      - name: Package extracted Meridian source ZIP
+        run: |
+          zip -qr Meridian-latest-source.zip . \
+            -x '.git/*' 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'Meridian-source-updated.zip'
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-latest-source-ZIP
+          path: Meridian-latest-source.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
