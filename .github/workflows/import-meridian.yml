@@ -1,4 +1,5 @@
 name: Build Meridian Android APK
+# Re-run on the corrected source refresh script revision.
 on:
   push:
     branches: [main, "feature/meridian-home-apk-build"]
