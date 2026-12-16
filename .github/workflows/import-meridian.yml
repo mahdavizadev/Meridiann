@@ -1,35 +1,40 @@
-name: Import Meridian and build APK
-# The source is uploaded as a ZIP; extract it before checks/build.
-
+name: Build Meridian Android APK
 on:
   push:
     branches: [main]
     paths:
-      - "Meridian-source-updated.zip"
+      - "Meridian-source.zip"
+      - ".github/workflows/import-meridian.yml"
+      - "patches/meridian-home.patch"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: import-meridian
+  group: meridian-android-apk
   cancel-in-progress: false
 
 jobs:
-  import-and-build:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract Meridian source archive
+      - name: Extract the committed Meridian source
         run: |
-          test -f Meridian-source-updated.zip
-          unzip -q -o Meridian-source-updated.zip -d .
+          test -f Meridian-source.zip
+          unzip -q Meridian-source.zip -d .
           test -f package.json
+          test -f package-lock.json
           test -f android/app/build.gradle
-          echo "Extracted Meridian source; continuing with the Android build."
+
+      - name: Apply reviewed Meridian home-screen changes
+        run: |
+          test -f patches/meridian-home.patch
+          git apply --check patches/meridian-home.patch
+          git apply patches/meridian-home.patch
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -49,10 +54,8 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager was not found under $ANDROID_HOME/cmdline-tools"
-            find "$ANDROID_HOME" -maxdepth 4 -type f -name sdkmanager -print || true
             exit 1
           fi
-          echo "Using SDK manager: $SDKMANAGER"
           set +o pipefail
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
@@ -71,22 +74,14 @@ jobs:
         run: npm run cap:sync
 
       - name: Build installable debug APK
-        run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+        run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
 
-      - name: Package extracted Meridian source ZIP
+      - name: Verify APK exists and is non-empty
         run: |
-          zip -qr Meridian-latest-source.zip . \
-            -x '.git/*' 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'Meridian-source-updated.zip'
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload source ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-latest-source-ZIP
-          path: Meridian-latest-source.zip
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload APK
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
           name: Meridian-debug-APK
