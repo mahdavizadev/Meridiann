@@ -61,7 +61,7 @@ const heroStart = today.indexOf('      <section className="rise rounded-card bg-
 const focusStart = today.indexOf('      <section className="flex flex-col gap-3">\n        <h2 className="font-serif text-2xl tracking-tight">Today\\'s focus</h2>', heroStart);
 if ([setupStart, dailyStart, countdownStart, heroStart, focusStart].some((i) => i < 0)) throw new Error("Today sections not found");
 const setupBlock = today.slice(setupStart, dailyStart);
-const heroEnd = today.lastIndexOf("      </section>", focusStartAfter);
+const heroEnd = today.lastIndexOf("      </section>", focusStart);
 if (heroEnd < heroStart) throw new Error("Message spotlight end not found");
 const heroBlock = today.slice(heroStart, heroEnd + "      </section>".length)
   .replace("bg-elev p-5", "bg-elev p-6")
@@ -81,12 +81,12 @@ const countdown =
 today = today.slice(0, setupStart) + countdown + heroBlock + "\n\n" + setupBlock + "      <DailyChecklist />" + today.slice(focusStart);
 
 const focusStartAfter = today.lastIndexOf('      <section className="flex flex-col gap-3">', today.indexOf("Today's focus"));
-const logStart = today.indexOf('      <section className="flex flex-col gap-3">\n        <h2 className="font-serif text-2xl tracking-tight">Log</h2>', focusStart);
+const logStart = today.indexOf('      <section className="flex flex-col gap-3">\n        <h2 className="font-serif text-2xl tracking-tight">Log</h2>', focusStartAfter);
 const weekStart = today.indexOf('      <section>\n        <h2 className="mb-2 font-serif text-2xl tracking-tight">This week</h2>', logStart);
 if (logStart < 0 || weekStart < 0) throw new Error("Focus/log sections not found");
 const focusBlock = today.slice(focusStartAfter, logStart).trimEnd();
 const logBlock = today.slice(logStart, weekStart).trimEnd();
-today = today.slice(0, focusStart) + "      {showFocus ? (\n" + focusBlock + "\n      ) : null}\n\n" +
+today = today.slice(0, focusStartAfter) + "      {showFocus ? (\n" + focusBlock + "\n      ) : null}\n\n" +
   "      {showLog ? (\n" + logBlock + "\n      ) : null}\n\n" + today.slice(weekStart);
 write("src/components/meridian/today.tsx", today);
 console.log("Applied Meridian home screen, optional sections, and morning notification changes.");
