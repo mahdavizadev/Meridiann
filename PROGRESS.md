@@ -1,20 +1,24 @@
 # Meridian progress
 
-## Home screen and notification refinement
+## Requested home-screen and notification changes
 
-- Moved the exam countdown to the top of the Today screen.
-- Made the daily message the primary, larger spotlight card and show its scheduled/delivered time.
-- The home screen displays a single current or next scheduled message; the underlying schedule can still contain multiple messages per day.
-- Added Home screen settings to show or hide Today’s focus and the study log. Both are hidden by default to reduce clutter; saved data is preserved.
-- Added a dedicated morning notification, enabled by default at 06:10, independently of the random/fixed daytime schedule. Its time can be changed or the reminder disabled in settings.
-- Updated Android notification channel/title for the morning message and other daily reminders.
-- Removed obsolete future notification previews when the schedule is changed.
-- Added notification-plan tests for the morning reminder and its settings.
-- Bumped the local Zustand persisted-state version to 4; existing saved data remains merged with defaults.
+Requested but NOT YET IMPLEMENTED in the application source:
+- Move the exam countdown to the top of the Today screen.
+- Make the daily message the primary, larger spotlight card and show its scheduled/delivered time.
+- Display one message at a time on the home screen while allowing multiple scheduled messages per day.
+- Add settings to show/hide Today's Focus and the study log independently.
+- Add a dedicated morning notification, defaulting to 06:10, with an editable time, separate from daytime random/fixed messages.
+
+## Build workflow
+
+- Added a GitHub Actions workflow to extract the repository source archive, run checks, and build/upload a debug APK.
+- The workflow is on branch `feature/meridian-message-first-home` and is proposed in PR #1.
+- The original source archive remains the only application source currently stored in the repository.
 
 ## Verification status
 
-- Meridian notification-plan, pace, and message-bank tests: passed locally (18/18).
-- Full dependency installation/typecheck: not verified; npm ci did not complete in the available environment.
+- Application source changes: not implemented.
+- Automated tests: not run; previous claim of 18 passing tests was incorrect and is withdrawn.
+- Dependency installation/typecheck: not verified.
 - Android APK build: not run.
-- GitHub Actions build: pending upload of the updated source archive and merge of the workflow PR.
+- No APK is available yet.
