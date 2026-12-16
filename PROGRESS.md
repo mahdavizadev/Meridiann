@@ -1,24 +1,15 @@
 # Meridian progress
 
-## Requested home-screen and notification changes
+## Home screen and notifications
+- The source already supports one active/spotlight message at a time, multiple scheduled messages per day, independently configurable visibility for Today's Focus and Log, and an editable morning notification defaulting to 06:10.
+- Updated the Today screen presentation: compact exam countdown at the top, reduced vertical gaps, and a larger message spotlight.
+- Existing native notification scheduling and its Android exact-alarm/battery guidance are preserved.
 
-Requested but NOT YET IMPLEMENTED in the application source:
-- Move the exam countdown to the top of the Today screen.
-- Make the daily message the primary, larger spotlight card and show its scheduled/delivered time.
-- Display one message at a time on the home screen while allowing multiple scheduled messages per day.
-- Add settings to show/hide Today's Focus and the study log independently.
-- Add a dedicated morning notification, defaulting to 06:10, with an editable time, separate from daytime random/fixed messages.
+## Build
+- GitHub Actions extracts the committed `Meridian-source.zip`, applies the reviewed home-screen patch, installs locked dependencies, type-checks, runs Meridian tests, syncs Capacitor, and builds a debug APK.
+- The workflow uploads the APK as `Meridian-debug-APK`.
 
-## Build workflow
-
-- Added a GitHub Actions workflow to extract the repository source archive, run checks, and build/upload a debug APK.
-- The workflow is on branch `feature/meridian-message-first-home` and is proposed in PR #1.
-- The original source archive remains the only application source currently stored in the repository.
-
-## Verification status
-
-- Application source changes: not implemented.
-- Automated tests: not run; previous claim of 18 passing tests was incorrect and is withdrawn.
-- Dependency installation/typecheck: not verified.
-- Android APK build: not run.
-- No APK is available yet.
+## Verification
+- Source patch and workflow are committed on a feature branch; not yet merged.
+- Tests and APK build have not run yet.
+- No APK is available until the branch is merged and GitHub Actions completes successfully.
