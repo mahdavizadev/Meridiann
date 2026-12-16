@@ -30,21 +30,8 @@ jobs:
           test -f package-lock.json
           test -f android/app/build.gradle
 
-      - name: Apply reviewed Meridian home-screen changes
-        run: |
-          test -f patches/meridian-home.patch
-          echo "Relevant settings and notification support in the live archive:"
-          grep -nE 'showFocus|showLog|morningNotification|LocalNotifications|perDay|windowStart|notification' src/lib/meridian/store.ts src/lib/meridian/notification-plan.ts src/lib/meridian/native-notifications.ts src/components/meridian/plan.tsx || true
-          echo "Store model and defaults:"
-          sed -n '1,125p' src/lib/meridian/store.ts
-          echo "Notification planning:"
-          sed -n '1,205p' src/lib/meridian/notification-plan.ts
-          echo "Plan screen settings:"
-          sed -n '1,125p' src/components/meridian/plan.tsx
-          sed -n '265,335p' src/components/meridian/plan.tsx
-          echo "Checking the patch against the extracted source:"
-          git apply --check patches/meridian-home.patch
-          git apply patches/meridian-home.patch
+      - name: Apply Meridian home and notification changes
+        run: node patches/apply-meridian-refresh.mjs
 
       - name: Set up Node
         uses: actions/setup-node@v4
