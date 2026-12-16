@@ -25,8 +25,8 @@ plan = replaceOnce(plan,
   "    const morningAt = new Date(year || 1970, (month || 1) - 1, day || 1, morningHour, morningMinute, 0, 0);\n" +
   "    if (data.morningNotificationEnabled !== false && morningAt.getTime() > nowMs + 15000 && !(paused && morningAt.getTime() < pauseAt)) push(\"slot\", \"morning:\" + dateKey + \":\" + morningTime, morningAt);\n" +
   "    const slots = daySlots({", "morning schedule");
-plan = replaceOnce(plan, "    perDay: data.perDay,\n    windowStart: data.windowStart,",
-  "    perDay: data.perDay,\n    morningNotificationEnabled: data.morningNotificationEnabled !== false,\n    morningNotificationTime: data.morningNotificationTime ?? \"06:10\",\n    windowStart: data.windowStart,", "plan signature");
+plan = replaceOnce(plan, "    noNonsense: data.noNonsense,\n    perDay: data.perDay,\n    windowStart: data.windowStart,",
+  "    noNonsense: data.noNonsense,\n    perDay: data.perDay,\n    morningNotificationEnabled: data.morningNotificationEnabled !== false,\n    morningNotificationTime: data.morningNotificationTime ?? \"06:10\",\n    windowStart: data.windowStart,", "plan signature");
 write("src/lib/meridian/notification-plan.ts", plan);
 
 let settings = read("src/components/meridian/plan.tsx");
@@ -58,7 +58,7 @@ const setupStart = today.indexOf("      {!setupDismissed ? (");
 const dailyStart = today.indexOf("      <DailyChecklist />", setupStart);
 const countdownStart = today.indexOf('      <section>\n        <p className="text-sm text-muted">{phase ? PHASE_META[phase].label : "Today"}</p>', dailyStart);
 const heroStart = today.indexOf('      <section className="rise rounded-card bg-elev p-5">', countdownStart);
-const focusStart = today.indexOf('      <section className="flex flex-col gap-3">\n        <h2 className="font-serif text-2xl tracking-tight">Today\\'s focus</h2>', heroStart);
+const focusStart = today.indexOf('      <section className="flex flex-col gap-3">\n        <h2 className="font-serif text-2xl tracking-tight">Today\'s focus</h2>', heroStart);
 if ([setupStart, dailyStart, countdownStart, heroStart, focusStart].some((i) => i < 0)) throw new Error("Today sections not found");
 const setupBlock = today.slice(setupStart, dailyStart);
 const heroEnd = today.lastIndexOf("      </section>", focusStart);
