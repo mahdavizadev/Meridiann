@@ -1,16 +1,19 @@
 # Meridian progress
 
-## Home screen and notifications
-- The source already supports one active/spotlight message at a time, multiple scheduled messages per day, independently configurable visibility for Today's Focus and Log, and an editable morning notification defaulting to 06:10.
-- Updated the Today screen presentation: compact exam countdown at the top, reduced vertical gaps, and a larger message spotlight.
-- Existing native notification scheduling and its Android exact-alarm/battery guidance are preserved.
+## Home screen
+- The Today screen now puts the exam countdown first and the single current message immediately below it as the visual spotlight.
+- Reduced vertical spacing and moved the daily checklist below the message.
+- Added independent Plan settings for showing or hiding Today's Focus and the study Log. Both default to hidden to keep the home screen uncluttered.
+- Existing one-message-at-a-time display is preserved.
 
-## Build
-- GitHub Actions extracts the committed `Meridian-source.zip`, applies the reviewed home-screen patch, installs locked dependencies, type-checks, runs Meridian tests, syncs Capacitor, and builds a debug APK.
-- The workflow uploads the APK as `Meridian-debug-APK`.
-- The same workflow runs on the feature branch so the exact proposed commit can be built before merging.
+## Notifications
+- Existing native Android local notifications continue to schedule multiple messages per day, including randomized schedules.
+- Added an enabled-by-default morning message at 06:10, configurable in Plan.
+- Existing notification permission, exact-alarm, and battery-optimization guidance is preserved. Android may still delay delivery if permissions or device battery restrictions prevent exact alarms.
 
-## Verification
-- Source patch and workflow are committed on a feature branch; not yet merged.
-- Tests and APK build have not run yet.
-- No APK is available until GitHub Actions completes successfully.
+## Build and verification
+- GitHub Actions extracts the repository's committed `Meridian-source.zip` and applies `patches/apply-meridian-refresh.mjs` to the extracted source before building.
+- JDK 21, Node 24, Android SDK 36, locked npm dependencies, TypeScript checks, Meridian tests, Capacitor sync, and Gradle debug APK build are part of the workflow.
+- The APK artifact is uploaded as `Meridian-debug-APK`.
+- Build commit `d600b23f3c3e65327a50ea4bec38e3fb2b21b00b` completed successfully; all test/build/verification/upload steps passed. APK package ID: `app.meridian.study`.
+- A progress-only update and final build will follow so the exact PR head is verified.
