@@ -33,8 +33,8 @@ jobs:
       - name: Apply reviewed Meridian home-screen changes
         run: |
           test -f patches/meridian-home.patch
-          echo "Extracted Today component imports:"
-          sed -n '1,12p' src/components/meridian/today.tsx
+          echo "Exact Today component from the repository archive:"
+          cat src/components/meridian/today.tsx
           echo "Checking the patch against the extracted source:"
           git apply --check patches/meridian-home.patch
           git apply patches/meridian-home.patch
