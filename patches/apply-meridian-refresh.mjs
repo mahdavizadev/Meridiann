@@ -23,10 +23,10 @@ plan = replaceOnce(plan,
   "    const morningTime = /^([01]\\d|2[0-3]):[0-5]\\d$/.test(data.morningNotificationTime ?? \"06:10\") ? (data.morningNotificationTime ?? \"06:10\") : \"06:10\";\n" +
   "    const [morningHour, morningMinute] = morningTime.split(\":\").map(Number);\n" +
   "    const morningAt = new Date(year || 1970, (month || 1) - 1, day || 1, morningHour, morningMinute, 0, 0);\n" +
-  "    if (data.morningNotificationEnabled !== false && morningAt.getTime() > nowMs + 15000 && !(paused && morningAt.getTime() < pauseAt)) push(\"slot\", \"morning:\" + dateKey + \":\" + morningTime, morningAt);\n" +
+  "    if (data.morningNotificationEnabled === true && morningAt.getTime() > nowMs + 15000 && !(paused && morningAt.getTime() < pauseAt)) push(\"slot\", \"morning:\" + dateKey + \":\" + morningTime, morningAt);\n" +
   "    const slots = daySlots({", "morning schedule");
 plan = replaceOnce(plan, "    noNonsense: data.noNonsense,\n    perDay: data.perDay,\n    windowStart: data.windowStart,",
-  "    noNonsense: data.noNonsense,\n    perDay: data.perDay,\n    morningNotificationEnabled: data.morningNotificationEnabled !== false,\n    morningNotificationTime: data.morningNotificationTime ?? \"06:10\",\n    windowStart: data.windowStart,", "plan signature");
+  "    noNonsense: data.noNonsense,\n    perDay: data.perDay,\n    morningNotificationEnabled: data.morningNotificationEnabled === true,\n    morningNotificationTime: data.morningNotificationTime ?? \"06:10\",\n    windowStart: data.windowStart,", "plan signature");
 write("src/lib/meridian/notification-plan.ts", plan);
 
 let settings = read("src/components/meridian/plan.tsx");
