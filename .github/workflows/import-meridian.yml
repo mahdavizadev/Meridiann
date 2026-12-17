@@ -55,6 +55,17 @@ jobs:
       - name: Install refreshed motivational message bank
         run: node patches/apply-message-bank.mjs
 
+      - name: Export patched source for feature implementation
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-patched-source
+          path: |
+            src/
+            package.json
+            package-lock.json
+            android/
+          retention-days: 2
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
