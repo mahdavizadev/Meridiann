@@ -73,6 +73,7 @@ const generatedLibrary = [
   'import { parseRows, type LibMessage } from "./catalog-types";',
   'import { MOTIVATIONAL_ROWS } from "./rows-motivational";',
   'import type { Category } from "./types";',
+  'export type { LibMessage };',
   "",
   'const CATEGORIES: Exclude<Category, "why">[] = ["tactical", "evidence", "perspective", "recovery", "humor"];',
   "export const LIBRARY: LibMessage[] = CATEGORIES.flatMap((category) => parseRows(category, MOTIVATIONAL_ROWS[category]));",
