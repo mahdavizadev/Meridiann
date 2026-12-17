@@ -17,7 +17,7 @@ plan = once(plan, '  if (version < 2 && stored.examDate === PREVIOUS_FACTORY_EXA
 plan = once(plan, '  if (version < 3 && stored.windowStart === "07:00" && stored.windowEnd === "22:00") {\n    stored.windowStart = "06:00";\n    stored.windowEnd = "20:00";\n  }\n  return stored;', '  if (version < 3 && stored.windowStart === "07:00" && stored.windowEnd === "22:00") {\n    stored.windowStart = "06:00";\n    stored.windowEnd = "20:00";\n  }\n  if (version < 4 && stored.exam === "usmle-step2" && stored.examCustom === "" && stored.examDate === LEGACY_FACTORY_EXAM_DATE) {\n    stored.exam = "other";\n    stored.examCustom = "Residency";\n    stored.examDate = FACTORY_EXAM_DATE;\n  }\n  return stored;', "Residency migration");
 write("src/lib/meridian/notification-plan.ts", plan);
 
-const today = \`import { useEffect, useState } from "react";
+const today = `import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { daysUntil } from "@/lib/meridian/dates";
 import { CATEGORY_LABEL, PHASE_META, effectivePhase, examLabel } from "@/lib/meridian/engine";
@@ -90,7 +90,7 @@ export function Today() {
     </div>
   );
 }
-\`;
+`;
 write("src/components/meridian/today.tsx", today);
 
 let app = read("src/components/meridian/app.tsx");
