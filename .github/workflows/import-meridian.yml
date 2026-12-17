@@ -12,6 +12,7 @@ on:
       - "data/meridian-message-bank.jsonl"
       - "patches/apply-message-bank.mjs"
       - "patches/meridian-study-dashboard.patch.gz.b64"
+      - "patches/meridian-study-supplement.patch.gz.b64"
   workflow_dispatch:
 
 permissions:
@@ -47,6 +48,9 @@ jobs:
 
       - name: Apply study dashboard and configurable task tracking
         run: base64 -d patches/meridian-study-dashboard.patch.gz.b64 | gunzip -c | git apply
+
+      - name: Apply task-history preservation and message-stability safeguards
+        run: base64 -d patches/meridian-study-supplement.patch.gz.b64 | gunzip -c | git apply
 
       - name: Set up Node
         uses: actions/setup-node@v4
