@@ -36,17 +36,6 @@ jobs:
           test -f package-lock.json
           test -f android/app/build.gradle
 
-      - name: Export extracted source for feature implementation
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-extracted-source
-          path: |
-            src/
-            package.json
-            package-lock.json
-            android/
-          retention-days: 2
-
       - name: Validate Meridian refresh script
         run: node --check patches/apply-meridian-refresh.mjs
 
@@ -58,17 +47,6 @@ jobs:
 
       - name: Apply study dashboard and configurable task tracking
         run: base64 -d patches/meridian-study-dashboard.patch.gz.b64 | gunzip -c | git apply
-
-      - name: Export patched source for feature implementation
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-patched-source
-          path: |
-            src/
-            package.json
-            package-lock.json
-            android/
-          retention-days: 2
 
       - name: Set up Node
         uses: actions/setup-node@v4
