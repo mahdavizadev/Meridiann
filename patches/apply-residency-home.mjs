@@ -100,7 +100,7 @@ const mainClose = app.indexOf("      </main>", mainStart);
 if (mainStart < 0 || mainClose < 0) throw new Error("Could not find app main element");
 const mainOpenEnd = app.indexOf(">", mainStart) + 1;
 let mainBody = app.slice(mainOpenEnd, mainClose);
-mainBody = mainBody.replace(/<Today\b[^>]*\/>/, "<Today />");
+mainBody = mainBody.replace(' onPlan={() => setView("plan")}', "");
 const mainOpen = '      <main className={view === "today" ? "min-h-0 flex-1 overflow-hidden pb-20" : "min-h-0 flex-1 overflow-y-auto pb-20"}>';
 app = app.slice(0, mainStart) + mainOpen + mainBody + app.slice(mainClose);
 write("src/components/meridian/app.tsx", app);
