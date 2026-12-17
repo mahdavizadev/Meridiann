@@ -95,6 +95,13 @@ write("src/components/meridian/today.tsx", today);
 
 let app = read("src/components/meridian/app.tsx");
 app = once(app, '  return (\n    <div className="safe-bottom safe-top mx-auto min-h-dvh w-full max-w-lg px-5">\n      <header className="mb-8">', '  return (\n    <div className="safe-top mx-auto flex h-dvh w-full max-w-lg flex-col overflow-hidden px-5">\n      <header className="mb-3 shrink-0">', "fixed-height app shell");
-app = once(app, '      <main>\n        {view === "today" ? <Today onPlan={() => setView("plan")} /> : null}\n        {view === "lines" ? <Lines /> : null}\n        {view === "plan" ? <Plan /> : null}\n      </main>', '      <main className={view === "today" ? "min-h-0 flex-1 overflow-hidden pb-20" : "min-h-0 flex-1 overflow-y-auto pb-20"}>\n        {view === "today" ? <Today /> : null}\n        {view === "lines" ? <Lines /> : null}\n        {view === "plan" ? <Plan /> : null}\n      </main>', "home no-scroll main");
+const mainStart = app.indexOf("      <main");
+const mainClose = app.indexOf("      </main>", mainStart);
+if (mainStart < 0 || mainClose < 0) throw new Error("Could not find app main element");
+const mainOpenEnd = app.indexOf(">", mainStart) + 1;
+let mainBody = app.slice(mainOpenEnd, mainClose);
+mainBody = mainBody.replace(/<Today\\b[^>]*\\/>/, "<Today />");
+const mainOpen = '      <main className={view === "today" ? "min-h-0 flex-1 overflow-hidden pb-20" : "min-h-0 flex-1 overflow-y-auto pb-20"}>';
+app = app.slice(0, mainStart) + mainOpen + mainBody + app.slice(mainClose);
 write("src/components/meridian/app.tsx", app);
 console.log("Applied Residency defaults, safe migration, and fixed-height message-first home.");
