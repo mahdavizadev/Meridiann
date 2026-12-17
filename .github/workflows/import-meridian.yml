@@ -33,6 +33,19 @@ jobs:
           test -f package-lock.json
           test -f android/app/build.gradle
 
+      - name: Upload extracted source snapshot for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-source-inspection
+          path: |
+            src/
+            package.json
+            package-lock.json
+            tsconfig.json
+            scripts/
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Validate Meridian refresh script
         run: node --check patches/apply-meridian-refresh.mjs
 
