@@ -9,6 +9,8 @@ on:
       - "patches/meridian-home.patch"
       - "patches/apply-meridian-refresh.mjs"
       - "PROGRESS.md"
+      - "data/meridian-message-bank.jsonl"
+      - "patches/apply-message-bank.mjs"
   workflow_dispatch:
 
 permissions:
@@ -38,6 +40,9 @@ jobs:
 
       - name: Apply Meridian home and notification changes
         run: node patches/apply-meridian-refresh.mjs
+
+      - name: Install refreshed motivational message bank
+        run: node patches/apply-message-bank.mjs
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -71,7 +76,7 @@ jobs:
         run: npm run typecheck
 
       - name: Run Meridian tests
-        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts
+        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts
 
       - name: Sync Capacitor Android project
         run: npm run cap:sync
