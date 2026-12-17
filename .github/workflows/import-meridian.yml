@@ -114,6 +114,10 @@ jobs:
           GRADLE
 
       - name: Build installable debug APK
+        env:
+          MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
+          MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
+          MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
         run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/meridian-signing.init.gradle" assembleDebug"
 
       - name: Verify APK exists and is non-empty
