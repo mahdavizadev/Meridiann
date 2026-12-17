@@ -10,7 +10,8 @@ on:
       - "patches/apply-meridian-refresh.mjs"
       - "PROGRESS.md"
       - "data/meridian-message-bank.jsonl"
-      - "patches/apply-message-bank.mjs"\n      - "patches/meridian-study-dashboard.patch.gz.b64"
+      - "patches/apply-message-bank.mjs"
+      - "patches/meridian-study-dashboard.patch.gz.b64"
   workflow_dispatch:
 
 permissions:
