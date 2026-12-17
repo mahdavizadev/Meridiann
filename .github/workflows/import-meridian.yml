@@ -89,36 +89,8 @@ jobs:
       - name: Sync Capacitor Android project
         run: npm run cap:sync
 
-      - name: Configure persistent APK signing key
-        env:
-          MERIDIAN_KEYSTORE_BASE64: ${{ secrets.MERIDIAN_KEYSTORE_BASE64 }}
-          MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
-          MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
-          MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
-        run: |
-          test -n "$MERIDIAN_KEYSTORE_BASE64" || (echo "Missing MERIDIAN_KEYSTORE_BASE64 repository secret" && exit 1)
-          printf '%s' "$MERIDIAN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/meridian-update-key.jks"
-          cat > "$RUNNER_TEMP/meridian-signing.init.gradle" <<'GRADLE'
-          allprojects { project ->
-            project.plugins.withId('com.android.application') {
-              project.afterEvaluate {
-                def androidExt = project.extensions.findByName('android')
-                def debugSigning = androidExt.signingConfigs.getByName('debug')
-                debugSigning.storeFile = new File(System.getenv('RUNNER_TEMP'), 'meridian-update-key.jks')
-                debugSigning.storePassword = System.getenv('MERIDIAN_KEYSTORE_PASSWORD')
-                debugSigning.keyAlias = System.getenv('MERIDIAN_KEY_ALIAS')
-                debugSigning.keyPassword = System.getenv('MERIDIAN_KEY_PASSWORD')
-              }
-            }
-          }
-          GRADLE
-
       - name: Build installable debug APK
-        env:
-          MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
-          MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
-          MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
-        run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon --init-script "$RUNNER_TEMP/meridian-signing.init.gradle" assembleDebug"
+        run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
 
       - name: Verify APK exists and is non-empty
         run: |
