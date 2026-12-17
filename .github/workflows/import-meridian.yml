@@ -1,35 +1,56 @@
-name: Import Meridian and build APK
-# The source is uploaded as a ZIP; extract it before checks/build.
-
+name: Build Meridian Android APK
+# Re-run on the corrected source refresh script revision.
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/meridian-home-apk-build"]
     paths:
-      - "Meridian-source-updated.zip"
+      - "Meridian-source.zip"
+      - ".github/workflows/import-meridian.yml"
+      - "patches/meridian-home.patch"
+      - "patches/apply-meridian-refresh.mjs"
+      - "PROGRESS.md"
+      - "data/meridian-message-bank.jsonl"
+      - "patches/apply-message-bank.mjs"
+      - "patches/meridian-study-dashboard.patch.gz.b64"
+      - "patches/meridian-study-supplement.patch.gz.b64"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: import-meridian
-  cancel-in-progress: false
+  group: meridian-android-apk
+  cancel-in-progress: true
 
 jobs:
-  import-and-build:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Extract Meridian source archive
+      - name: Extract the committed Meridian source
         run: |
-          test -f Meridian-source-updated.zip
-          unzip -q -o Meridian-source-updated.zip -d .
+          test -f Meridian-source.zip
+          unzip -qo Meridian-source.zip -d .
           test -f package.json
+          test -f package-lock.json
           test -f android/app/build.gradle
-          echo "Extracted Meridian source; continuing with the Android build."
+
+      - name: Validate Meridian refresh script
+        run: node --check patches/apply-meridian-refresh.mjs
+
+      - name: Apply Meridian home and notification changes
+        run: node patches/apply-meridian-refresh.mjs
+
+      - name: Install refreshed motivational message bank
+        run: node patches/apply-message-bank.mjs
+
+      - name: Apply study dashboard and configurable task tracking
+        run: base64 -d patches/meridian-study-dashboard.patch.gz.b64 | gunzip -c | git apply
+
+      - name: Apply task-history preservation and message-stability safeguards
+        run: base64 -d patches/meridian-study-supplement.patch.gz.b64 | gunzip -c | git apply
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -49,10 +70,8 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager was not found under $ANDROID_HOME/cmdline-tools"
-            find "$ANDROID_HOME" -maxdepth 4 -type f -name sdkmanager -print || true
             exit 1
           fi
-          echo "Using SDK manager: $SDKMANAGER"
           set +o pipefail
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
@@ -65,28 +84,20 @@ jobs:
         run: npm run typecheck
 
       - name: Run Meridian tests
-        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts
+        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts
 
       - name: Sync Capacitor Android project
         run: npm run cap:sync
 
       - name: Build installable debug APK
-        run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+        run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
 
-      - name: Package extracted Meridian source ZIP
+      - name: Verify APK exists and is non-empty
         run: |
-          zip -qr Meridian-latest-source.zip . \
-            -x '.git/*' 'node_modules/*' 'android/.gradle/*' 'android/app/build/*' 'Meridian-source-updated.zip'
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload source ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-latest-source-ZIP
-          path: Meridian-latest-source.zip
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload APK
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
           name: Meridian-debug-APK
