@@ -86,4 +86,50 @@ const generatedLibrary = [
   ""
 ].join("\n");
 fs.writeFileSync("src/lib/meridian/library.ts", generatedLibrary);
+
+// Meridian uses only the static bank and user-authored custom lines; remove live AI drafting.
+function replaceOnce(source, before, after, label) {
+  const count = source.split(before).length - 1;
+  if (count !== 1) throw new Error("Expected one " + label + " anchor, found " + count);
+  return source.replace(before, after);
+}
+let lines = fs.readFileSync("src/components/meridian/lines.tsx", "utf8");
+lines = lines.replace('import { daysUntil, lastNDays, localDate } from "@/lib/meridian/dates";\n', "");
+lines = lines.replace('import { draftLine } from "@/lib/meridian/generate";\n', "");
+lines = lines.replace('import { CATEGORY_LABEL, effectivePhase, examLabel, type CustomLine } from "@/lib/meridian/engine";',
+  'import { CATEGORY_LABEL, type CustomLine } from "@/lib/meridian/engine";');
+for (const declaration of [
+  '  const aiEnabled = useMeridian((s) => s.aiEnabled);\n',
+  '  const patch = useMeridian((s) => s.patch);\n',
+  '  const tone = useMeridian((s) => s.tone);\n',
+  '  const noNonsense = useMeridian((s) => s.noNonsense);\n',
+  '  const exam = useMeridian((s) => s.exam);\n',
+  '  const examCustom = useMeridian((s) => s.examCustom);\n',
+  '  const specialty = useMeridian((s) => s.specialty);\n',
+  '  const examDate = useMeridian((s) => s.examDate);\n',
+  '  const examWeek = useMeridian((s) => s.examWeek);\n',
+  '  const logs = useMeridian((s) => s.logs);\n',
+  '  const focus = useMeridian((s) => s.focus);\n',
+  '  const [aiText, setAiText] = useState<string | null>(null);\n',
+  '  const [aiError, setAiError] = useState<string | null>(null);\n',
+  '  const [aiPending, setAiPending] = useState(false);\n',
+  '  const lastDraft = useRef(0);\n'
+]) lines = lines.replace(declaration, "");
+const draftStart = lines.indexOf("  async function onDraft() {");
+const draftEnd = lines.indexOf("\n\n  return (", draftStart);
+if (draftStart < 0 || draftEnd < 0) throw new Error("AI draft handler not found");
+lines = lines.slice(0, draftStart) + lines.slice(draftEnd + 2);
+const aiSectionStart = lines.indexOf('      <section className="flex flex-col gap-3">\n        <h2 className="font-serif text-2xl tracking-tight">Draft from the log</h2>');
+if (aiSectionStart < 0) throw new Error("AI draft section not found");
+const aiSectionEnd = lines.indexOf("      </section>", aiSectionStart) + "      </section>".length;
+if (aiSectionEnd < "      </section>".length) throw new Error("AI draft section end not found");
+lines = lines.slice(0, aiSectionStart) + lines.slice(aiSectionEnd + 1);
+fs.writeFileSync("src/components/meridian/lines.tsx", lines);
+
+let store = fs.readFileSync("src/lib/meridian/store.ts", "utf8");
+store = replaceOnce(store, "  aiEnabled: boolean;\n", "", "AI setting interface");
+store = replaceOnce(store, "  aiEnabled: false,\n", "", "AI setting default");
+fs.writeFileSync("src/lib/meridian/store.ts", store);
+fs.rmSync("src/lib/meridian/generate.ts", { force: true });
+
 console.log("Installed " + uniqueCount + " unique messages (" + originalCount + " original, " + quotationCount + " quotations); removed " + (records.length - uniqueCount) + " repeated quotation entries.");
