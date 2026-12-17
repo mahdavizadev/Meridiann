@@ -17,3 +17,12 @@
 - The APK artifact is uploaded as `Meridian-debug-APK`.
 - Build commit `d600b23f3c3e65327a50ea4bec38e3fb2b21b00b` completed successfully; all test/build/verification/upload steps passed. APK package ID: `app.meridian.study`.
 - A progress-only update and final build will follow so the exact PR head is verified.
+
+
+## Motivational message bank
+- Replaced the old built-in message library with the uploaded English-language bank.
+- Source file contains 550 JSONL records: 400 original messages and 150 quotation entries.
+- The build integration removes 40 repeated quotation entries, leaving 510 unique messages: 400 original messages and 110 distinct quotations.
+- Quote attributions are displayed with the message; entries marked as popular/disputed attributions are explicitly labeled uncertain.
+- Existing user-created custom lines, personal reasons, favorites, and message rotation/adaptive selection remain separate and are preserved.
+- CI generates the typed app catalog from the JSONL source and tests its count, IDs, categories, and phase eligibility.
