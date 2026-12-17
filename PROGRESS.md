@@ -26,3 +26,5 @@
 - Quote attributions are displayed with the message; entries marked as popular/disputed attributions are explicitly labeled uncertain.
 - Existing user-created custom lines, personal reasons, favorites, and message rotation/adaptive selection remain separate and are preserved.
 - CI generates the typed app catalog from the JSONL source and tests its count, IDs, categories, and phase eligibility.
+
+- Temporary extracted-source artifact is enabled for the current implementation pass.
