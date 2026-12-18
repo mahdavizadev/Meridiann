@@ -82,12 +82,16 @@ fs.writeFileSync("src/lib/meridian/types.ts", sharedTypes);
 
 let catalogTypes = fs.readFileSync("src/lib/meridian/catalog-types.ts", "utf8");
 catalogTypes = replaceSourceOnce(catalogTypes,
+  '  return rows.map(([id, phases, tone, short, text, exams]) => ({',
+  '  return rows.map(([id, phases, tone, short, text, exams, timeOfDay]) => ({',
+  "catalog row destructuring");
+catalogTypes = replaceSourceOnce(catalogTypes,
   '  exams?: ExamId[];\n}',
   '  exams?: ExamId[];\n  timeOfDay?: "morning" | "day" | "evening";\n}',
   "LibMessage time metadata");
 catalogTypes = replaceSourceOnce(catalogTypes,
   '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,',
-  '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,\n    timeOfDay: row[6] === "morning" || row[6] === "day" || row[6] === "evening" ? row[6] : undefined,',
+  '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,\n    timeOfDay: timeOfDay === "morning" || timeOfDay === "day" || timeOfDay === "evening" ? timeOfDay : undefined,',
   "catalog time metadata parser");
 fs.writeFileSync("src/lib/meridian/catalog-types.ts", catalogTypes);
 
