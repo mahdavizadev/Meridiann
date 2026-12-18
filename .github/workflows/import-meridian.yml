@@ -38,6 +38,17 @@ jobs:
           test -f package-lock.json
           test -f android/app/build.gradle
 
+      - name: Preserve source for message-bank audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-source-audit
+          path: |
+            src/lib/meridian/
+            src/components/meridian/
+            package.json
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Validate Meridian refresh script
         run: node --check patches/apply-meridian-refresh.mjs
 
