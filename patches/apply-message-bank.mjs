@@ -76,7 +76,7 @@ fs.writeFileSync("src/lib/meridian/rows-motivational.ts", generatedRows);
 let sharedTypes = fs.readFileSync("src/lib/meridian/types.ts", "utf8");
 sharedTypes = replaceSourceOnce(sharedTypes,
   'export type RawRow = [string, string, number, 0 | 1, string, string?];',
-  'export type RawRow = [string, string, number, 0 | 1, string, string?, "morning" | "day" | "evening" | ""];',
+  'export type RawRow = [string, string, number, 0 | 1, string, string?, ("morning" | "day" | "evening" | "")?];',
   "RawRow type");
 fs.writeFileSync("src/lib/meridian/types.ts", sharedTypes);
 
