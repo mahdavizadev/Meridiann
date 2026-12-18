@@ -7,6 +7,13 @@ const records = source.split(/\r?\n/).filter((line) => line.trim()).map((line, i
 });
 if (records.length !== 550) throw new Error("Expected 550 source records, found " + records.length);
 
+function timeWindowFor(text) {
+  const value = text.toLocaleLowerCase();
+  if (/\\b(tonight|sleep|bedtime|go to bed|in bed|for the night|end of (the )?day|after (a )?(long|hard|difficult) day|wind(?:ing)? down|put the day down|close the day|rest for tonight)\\b/.test(value)) return "evening";
+  if (/\\b(each morning|every morning|this morning|start your morning|wake up|when you wake|begin your day|first thing in the morning)\\b/.test(value)) return "morning";
+  return "";
+}
+
 const categoryMap = {
   discipline_self_command: "tactical",
   comfort_distraction_complacency: "tactical",
@@ -54,7 +61,7 @@ for (const [index, row] of records.entries()) {
     displayText += " — " + (uncertain ? "attributed to " : "") + attribution;
     if (uncertain) displayText += " (attribution uncertain)";
   }
-  groups[category].push([row.id, "*", tone, displayText.length <= 105 ? 1 : 0, displayText]);
+  groups[category].push([row.id, "*", tone, displayText.length <= 105 ? 1 : 0, displayText, undefined, timeWindowFor(displayText)]);
   if (isOriginal) originalCount++;
   else quotationCount++;
 }
