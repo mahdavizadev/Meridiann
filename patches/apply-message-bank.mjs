@@ -9,8 +9,8 @@ if (records.length !== 550) throw new Error("Expected 550 source records, found 
 
 function timeWindowFor(text) {
   const value = text.toLocaleLowerCase();
-  if (/\\b(tonight|sleep|bedtime|go to bed|in bed|for the night|end of (the )?day|after (a )?(long|hard|difficult) day|wind(?:ing)? down|put the day down|close the day|rest for tonight)\\b/.test(value)) return "evening";
-  if (/\\b(each morning|every morning|this morning|start your morning|wake up|when you wake|begin your day|first thing in the morning)\\b/.test(value)) return "morning";
+  if (/\b(tonight|sleep|bedtime|go to bed|in bed|for the night|end of (the )?day|after (a )?(long|hard|difficult) day|wind(?:ing)? down|put the day down|close the day|rest for tonight)\b/.test(value)) return "evening";
+  if (/\b(each morning|every morning|this morning|start your morning|wake up|when you wake|begin your day|first thing in the morning)\b/.test(value)) return "morning";
   return "";
 }
 
@@ -61,7 +61,7 @@ for (const [index, row] of records.entries()) {
     displayText += " — " + (uncertain ? "attributed to " : "") + attribution;
     if (uncertain) displayText += " (attribution uncertain)";
   }
-  groups[category].push([row.id, "*", tone, displayText.length <= 105 ? 1 : 0, displayText, undefined, timeWindowFor(displayText)]);
+  groups[category].push([row.id, "*", tone, displayText.length <= 105 ? 1 : 0, displayText, "", timeWindowFor(displayText)]);
   if (isOriginal) originalCount++;
   else quotationCount++;
 }
@@ -82,19 +82,19 @@ fs.writeFileSync("src/lib/meridian/types.ts", sharedTypes);
 
 let catalogTypes = fs.readFileSync("src/lib/meridian/catalog-types.ts", "utf8");
 catalogTypes = replaceSourceOnce(catalogTypes,
-  '  exams?: ExamId[];\\n}',
-  '  exams?: ExamId[];\\n  timeOfDay?: "morning" | "day" | "evening";\\n}',
+  '  exams?: ExamId[];\n}',
+  '  exams?: ExamId[];\n  timeOfDay?: "morning" | "day" | "evening";\n}',
   "LibMessage time metadata");
 catalogTypes = replaceSourceOnce(catalogTypes,
-  '    exams: exams\\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\\n      : undefined,',
-  '    exams: exams\\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\\n      : undefined,\\n    timeOfDay: row[6] === "morning" || row[6] === "day" || row[6] === "evening" ? row[6] : undefined,',
+  '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,',
+  '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,\n    timeOfDay: row[6] === "morning" || row[6] === "day" || row[6] === "evening" ? row[6] : undefined,',
   "catalog time metadata parser");
 fs.writeFileSync("src/lib/meridian/catalog-types.ts", catalogTypes);
 
 let engine = fs.readFileSync("src/lib/meridian/engine.ts", "utf8");
 engine = replaceSourceOnce(engine,
   '    if (message.exams && !message.exams.includes(input.exam)) return false;',
-  '    if (message.exams && !message.exams.includes(input.exam)) return false;\\n    const hour = new Date(input.now ?? Date.now()).getHours();\\n    const timeOfDay = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : "evening";\\n    if (message.timeOfDay && message.timeOfDay !== timeOfDay) return false;',
+  '    if (message.exams && !message.exams.includes(input.exam)) return false;\n    const hour = new Date(input.now ?? Date.now()).getHours();\n    const timeOfDay = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : "evening";\n    if (message.timeOfDay && message.timeOfDay !== timeOfDay) return false;',
   "time-of-day eligibility filter");
 fs.writeFileSync("src/lib/meridian/engine.ts", engine);
 
