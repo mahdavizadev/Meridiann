@@ -98,6 +98,55 @@ engine = replaceSourceOnce(engine,
   "time-of-day eligibility filter");
 fs.writeFileSync("src/lib/meridian/engine.ts", engine);
 
+const timingTest = `import test from "node:test";
+import assert from "node:assert/strict";
+import { LIBRARY } from "./library.ts";
+import { pickMessage, type PickInput } from "./engine.ts";
+
+const base: Omit<PickInput, "now" | "salt"> = {
+  exam: "other",
+  phase: "build",
+  tone: 45,
+  noNonsense: false,
+  categories: { tactical: true, evidence: true, perspective: true, why: true, recovery: true, humor: true },
+  history: [],
+  whys: [],
+  custom: [],
+  hiddenIds: [],
+  lastCategory: null,
+  specialty: "",
+  examName: "Your exam",
+  daysLeft: 120,
+};
+
+test("explicit sleep and tonight messages are tagged for evening", () => {
+  const bedtime = LIBRARY.find((message) => message.id === "mer-0004");
+  assert.equal(bedtime?.timeOfDay, "evening");
+});
+
+test("morning selection never returns an evening-only message", () => {
+  for (let seed = 0; seed < 100; seed++) {
+    const now = new Date(2026, 11, 18, 7, 0, 0).getTime();
+    const picked = pickMessage({ ...base, now, salt: String(seed) });
+    assert.ok(picked);
+    const source = LIBRARY.find((message) => message.id === picked.messageId);
+    assert.notEqual(source?.timeOfDay, "evening", source?.text);
+  }
+});
+
+test("evening selection never returns a morning-only message", () => {
+  for (let seed = 0; seed < 100; seed++) {
+    const now = new Date(2026, 11, 18, 20, 0, 0).getTime();
+    const picked = pickMessage({ ...base, now, salt: String(seed) });
+    assert.ok(picked);
+    const source = LIBRARY.find((message) => message.id === picked.messageId);
+    assert.notEqual(source?.timeOfDay, "morning", source?.text);
+  }
+});
+`;
+fs.writeFileSync("src/lib/meridian/message-timing.test.ts", timingTest);
+
+
 function replaceSourceOnce(source, before, after, label) {
   const count = source.split(before).length - 1;
   if (count !== 1) throw new Error("Expected one " + label + " anchor, found " + count);
