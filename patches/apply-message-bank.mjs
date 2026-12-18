@@ -92,7 +92,7 @@ fs.writeFileSync("src/lib/meridian/catalog-types.ts", catalogTypes);
 let engine = fs.readFileSync("src/lib/meridian/engine.ts", "utf8");
 engine = replaceSourceOnce(engine,
   '    if (message.exams && !message.exams.includes(input.exam)) return false;',
-  '    if (message.exams && !message.exams.includes(input.exam)) return false;\n    const hour = new Date(input.now ?? Date.now()).getHours();\n    const timeOfDay = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : "evening";\n    if (message.timeOfDay && message.timeOfDay !== timeOfDay) return false;',
+  '    if (message.exams && !message.exams.includes(input.exam)) return false;\n    const hour = new Date(input.now ?? Date.now()).getHours();\n    const timeOfDay = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : hour >= 17 && hour < 21 ? "evening" : "night";\n    if (message.timeOfDay && message.timeOfDay !== "anytime" && message.timeOfDay !== timeOfDay) return false;',
   "time-of-day eligibility filter");
 fs.writeFileSync("src/lib/meridian/engine.ts", engine);
 
@@ -117,30 +117,26 @@ const base: Omit<PickInput, "now" | "salt"> = {
   daysLeft: 120,
 };
 
-test("explicit sleep and tonight messages are tagged for evening", () => {
-  const bedtime = LIBRARY.find((message) => message.id === "mer-0004");
-  assert.equal(bedtime?.timeOfDay, "evening");
+test("reviewed messages carry explicit timing tags", () => {
+  assert.equal(LIBRARY.find((message) => message.id === "mer-0004")?.timeOfDay, "night");
+  assert.equal(LIBRARY.find((message) => message.id === "mer-0002")?.timeOfDay, "morning");
+  assert.equal(LIBRARY.find((message) => message.id === "mer-0042")?.timeOfDay, "day");
+  assert.equal(LIBRARY.find((message) => message.id === "mer-0045")?.timeOfDay, "evening");
+  assert.ok(LIBRARY.every((message) => ["morning", "day", "evening", "night", "anytime"].includes(message.timeOfDay ?? "")));
 });
 
-test("morning selection never returns an evening-only message", () => {
-  for (let seed = 0; seed < 100; seed++) {
-    const now = new Date(2026, 11, 18, 7, 0, 0).getTime();
-    const picked = pickMessage({ ...base, now, salt: String(seed) });
-    assert.ok(picked);
-    const source = LIBRARY.find((message) => message.id === picked.messageId);
-    assert.notEqual(source?.timeOfDay, "evening", source?.text);
-  }
-});
-
-test("evening selection never returns a morning-only message", () => {
-  for (let seed = 0; seed < 100; seed++) {
-    const now = new Date(2026, 11, 18, 20, 0, 0).getTime();
-    const picked = pickMessage({ ...base, now, salt: String(seed) });
-    assert.ok(picked);
-    const source = LIBRARY.find((message) => message.id === picked.messageId);
-    assert.notEqual(source?.timeOfDay, "morning", source?.text);
-  }
-});
+for (const [hour, period] of [[7, "morning"], [13, "day"], [19, "evening"], [23, "night"]]) {
+  test(`selection at ${hour}:00 excludes messages for other times`, () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const now = new Date(2026, 11, 18, hour, 0, 0).getTime();
+      const picked = pickMessage({ ...base, now, salt: String(seed) });
+      assert.ok(picked);
+      const source = LIBRARY.find((message) => message.id === picked.messageId);
+      assert.ok(source);
+      assert.ok(source.timeOfDay === "anytime" || source.timeOfDay === period, source.text);
+    }
+  });
+}
 `;
 fs.writeFileSync("src/lib/meridian/message-timing.test.ts", timingTest);
 
