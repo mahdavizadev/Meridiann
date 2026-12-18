@@ -125,7 +125,7 @@ test("reviewed messages carry explicit timing tags", () => {
   assert.ok(LIBRARY.every((message) => ["morning", "day", "evening", "night", "anytime"].includes(message.timeOfDay ?? "")));
 });
 
-for (const [hour, period] of [[7, "morning"], [13, "day"], [19, "evening"], [23, "night"]]) {
+for (const [hour, period] of [[7, "morning"], [13, "day"], [19, "evening"], [23, "night"]] as const) {
   test("selection at " + hour + ":00 excludes messages for other times", () => {
     for (let seed = 0; seed < 100; seed++) {
       const now = new Date(2026, 11, 18, hour, 0, 0).getTime();
