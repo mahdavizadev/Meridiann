@@ -73,6 +73,37 @@ const rawType = 'Record<"tactical" | "evidence" | "perspective" | "recovery" | "
 const generatedRows = 'import type { RawRow } from "./types";\n\n' +
   "export const MOTIVATIONAL_ROWS = " + JSON.stringify(groups, null, 2) + " as unknown as " + rawType + ";\n";
 fs.writeFileSync("src/lib/meridian/rows-motivational.ts", generatedRows);
+let sharedTypes = fs.readFileSync("src/lib/meridian/types.ts", "utf8");
+sharedTypes = replaceSourceOnce(sharedTypes,
+  'export type RawRow = [string, string, number, 0 | 1, string, string?];',
+  'export type RawRow = [string, string, number, 0 | 1, string, string?, "morning" | "day" | "evening" | ""];',
+  "RawRow type");
+fs.writeFileSync("src/lib/meridian/types.ts", sharedTypes);
+
+let catalogTypes = fs.readFileSync("src/lib/meridian/catalog-types.ts", "utf8");
+catalogTypes = replaceSourceOnce(catalogTypes,
+  '  exams?: ExamId[];\\n}',
+  '  exams?: ExamId[];\\n  timeOfDay?: "morning" | "day" | "evening";\\n}',
+  "LibMessage time metadata");
+catalogTypes = replaceSourceOnce(catalogTypes,
+  '    exams: exams\\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\\n      : undefined,',
+  '    exams: exams\\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\\n      : undefined,\\n    timeOfDay: row[6] === "morning" || row[6] === "day" || row[6] === "evening" ? row[6] : undefined,',
+  "catalog time metadata parser");
+fs.writeFileSync("src/lib/meridian/catalog-types.ts", catalogTypes);
+
+let engine = fs.readFileSync("src/lib/meridian/engine.ts", "utf8");
+engine = replaceSourceOnce(engine,
+  '    if (message.exams && !message.exams.includes(input.exam)) return false;',
+  '    if (message.exams && !message.exams.includes(input.exam)) return false;\\n    const hour = new Date(input.now ?? Date.now()).getHours();\\n    const timeOfDay = hour >= 5 && hour < 11 ? "morning" : hour >= 11 && hour < 17 ? "day" : "evening";\\n    if (message.timeOfDay && message.timeOfDay !== timeOfDay) return false;',
+  "time-of-day eligibility filter");
+fs.writeFileSync("src/lib/meridian/engine.ts", engine);
+
+function replaceSourceOnce(source, before, after, label) {
+  const count = source.split(before).length - 1;
+  if (count !== 1) throw new Error("Expected one " + label + " anchor, found " + count);
+  return source.replace(before, after);
+}
+
 
 const generatedLibrary = [
   "/** Meridian's refreshed static message bank. User-created lines remain separate. */",
