@@ -7,13 +7,6 @@ const records = source.split(/\r?\n/).filter((line) => line.trim()).map((line, i
 });
 if (records.length !== 550) throw new Error("Expected 550 source records, found " + records.length);
 
-function timeWindowFor(text) {
-  const value = text.toLocaleLowerCase();
-  if (/\b(tonight|at night|late at night|midnight|the night makes|the night is dark|night sky|every night|bedtime|go to bed|in bed|for the night|before you sleep|end of (the )?day|after (a )?(long|hard|difficult) day|wind(?:ing)? down|put the day down|close the day|close the book at the hour|rest for tonight)\b/.test(value)) return "evening";
-  if (/\b(morning|wake up|when you wake|arise in the morning)\b/.test(value)) return "morning";
-  return "";
-}
-
 const categoryMap = {
   discipline_self_command: "tactical",
   comfort_distraction_complacency: "tactical",
@@ -61,7 +54,8 @@ for (const [index, row] of records.entries()) {
     displayText += " — " + (uncertain ? "attributed to " : "") + attribution;
     if (uncertain) displayText += " (attribution uncertain)";
   }
-  groups[category].push([row.id, "*", tone, displayText.length <= 105 ? 1 : 0, displayText, "", timeWindowFor(displayText)]);
+  const timeOfDay = ["morning", "day", "evening", "night", "anytime"].includes(row.time_of_day) ? row.time_of_day : "anytime";
+  groups[category].push([row.id, "*", tone, displayText.length <= 105 ? 1 : 0, displayText, "", timeOfDay]);
   if (isOriginal) originalCount++;
   else quotationCount++;
 }
@@ -76,7 +70,7 @@ fs.writeFileSync("src/lib/meridian/rows-motivational.ts", generatedRows);
 let sharedTypes = fs.readFileSync("src/lib/meridian/types.ts", "utf8");
 sharedTypes = replaceSourceOnce(sharedTypes,
   'export type RawRow = [string, string, number, 0 | 1, string, string?];',
-  'export type RawRow = [string, string, number, 0 | 1, string, string?, ("morning" | "day" | "evening" | "")?];',
+  'export type RawRow = [string, string, number, 0 | 1, string, string?, ("morning" | "day" | "evening" | "night" | "anytime")?];',
   "RawRow type");
 fs.writeFileSync("src/lib/meridian/types.ts", sharedTypes);
 
@@ -87,11 +81,11 @@ catalogTypes = replaceSourceOnce(catalogTypes,
   "catalog row destructuring");
 catalogTypes = replaceSourceOnce(catalogTypes,
   '  exams?: ExamId[];\n}',
-  '  exams?: ExamId[];\n  timeOfDay?: "morning" | "day" | "evening";\n}',
+  '  exams?: ExamId[];\n  timeOfDay?: "morning" | "day" | "evening" | "night" | "anytime";\n}',
   "LibMessage time metadata");
 catalogTypes = replaceSourceOnce(catalogTypes,
   '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,',
-  '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,\n    timeOfDay: timeOfDay === "morning" || timeOfDay === "day" || timeOfDay === "evening" ? timeOfDay : undefined,',
+  '    exams: exams\n      ? exams.split(",").filter((e): e is ExamId => EXAMS.includes(e as ExamId))\n      : undefined,\n    timeOfDay: timeOfDay === "morning" || timeOfDay === "day" || timeOfDay === "evening" || timeOfDay === "night" || timeOfDay === "anytime" ? timeOfDay : "anytime",',
   "catalog time metadata parser");
 fs.writeFileSync("src/lib/meridian/catalog-types.ts", catalogTypes);
 
