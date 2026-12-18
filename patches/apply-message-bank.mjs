@@ -9,8 +9,8 @@ if (records.length !== 550) throw new Error("Expected 550 source records, found 
 
 function timeWindowFor(text) {
   const value = text.toLocaleLowerCase();
-  if (/\b(tonight|sleep|bedtime|go to bed|in bed|for the night|end of (the )?day|after (a )?(long|hard|difficult) day|wind(?:ing)? down|put the day down|close the day|rest for tonight)\b/.test(value)) return "evening";
-  if (/\b(each morning|every morning|this morning|start your morning|wake up|when you wake|begin your day|first thing in the morning)\b/.test(value)) return "morning";
+  if (/\b(tonight|at night|late at night|midnight|the night makes|the night is dark|night sky|every night|bedtime|go to bed|in bed|for the night|before you sleep|end of (the )?day|after (a )?(long|hard|difficult) day|wind(?:ing)? down|put the day down|close the day|close the book at the hour|rest for tonight)\b/.test(value)) return "evening";
+  if (/\b(morning|wake up|when you wake|arise in the morning)\b/.test(value)) return "morning";
   return "";
 }
 
