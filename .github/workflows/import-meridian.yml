@@ -145,6 +145,16 @@ jobs:
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify compiled widget registration
+        shell: bash
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/meridian-manifest.txt
+          grep -q 'MeridianWidgetProvider' /tmp/meridian-manifest.txt
+          grep -q 'android.appwidget.provider' /tmp/meridian-manifest.txt
+          "$AAPT" dump resources "$APK" | grep -q 'meridian_widget_info'
+          echo "Compiled APK contains MeridianWidgetProvider and its AppWidgetProviderInfo resource."
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
