@@ -29,7 +29,6 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
-
       - name: Extract the committed Meridian source
         run: |
           test -f Meridian-source.zip
@@ -37,7 +36,6 @@ jobs:
           test -f package.json
           test -f package-lock.json
           test -f android/app/build.gradle
-
       - name: Preserve source for message-bank audit
         uses: actions/upload-artifact@v4
         with:
@@ -48,25 +46,18 @@ jobs:
             package.json
           if-no-files-found: error
           retention-days: 3
-
       - name: Validate Meridian refresh script
         run: node --check patches/apply-meridian-refresh.mjs
-
       - name: Apply Meridian home and notification changes
         run: node patches/apply-meridian-refresh.mjs
-
       - name: Install refreshed motivational message bank
         run: node patches/apply-message-bank.mjs
-
       - name: Apply study dashboard and configurable task tracking
         run: base64 -d patches/meridian-study-dashboard.patch.gz.b64 | gunzip -c | git apply
-
       - name: Apply task-history preservation and message-stability safeguards
         run: base64 -d patches/meridian-study-supplement.patch.gz.b64 | gunzip -c | git apply
-
       - name: Apply Residency defaults and fixed-height home screen
         run: node patches/apply-residency-home.mjs
-
       - name: Add Meridian Daily Android widget
         shell: bash
         run: |
@@ -74,24 +65,32 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("patches/apply-meridian-widget.mjs")
-          s = p.read_text()
-          s = s.replace(r"namespace\\s*", r"namespace\s*")
-          s = s.replace(r"applicationId\\s*", r"applicationId\s*")
-          s = s.replace(r"namespace.replace(/\\\\./g", r"namespace.replace(/\\./g")
+          lines = p.read_text().splitlines()
+          for i, line in enumerate(lines):
+              if line.startswith("const namespace="):
+                  lines[i] = '''const namespace=gradle.match(/namespace\\s*(?:=\\s*)?["']([^"']+)["']/)?.[1] || gradle.match(/applicationId\\s*(?:=\\s*)?["']([^"']+)["']/)?.[1];'''
+              elif line.startswith("const javaRoot="):
+                  lines[i] = "const javaRoot='android/app/src/main/java/'+namespace.replace(/\\./g,'/');"
+          s = "\n".join(lines) + "\n"
           start = s.index("if(mainPath.endsWith('.java')){")
           end = s.index("write(mainPath,main);", start)
-          block = r"""if(mainPath.endsWith('.java')){
+          block = """if(mainPath.endsWith('.java')){
             if(!main.includes('registerPlugin(MeridianWidgetPlugin.class)')){
-              if(/public void onCreate\(/.test(main)) main=main.replace(/(public void onCreate\([^)]*\)\s*\{)/,'$1\n        registerPlugin(MeridianWidgetPlugin.class);');
-              else main=main.replace(/(extends BridgeActivity\s*\{)/,'$1\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(MeridianWidgetPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
-              if(!main.includes('registerPlugin(MeridianWidgetPlugin.class)')) throw new Error('Could not register widget plugin in MainActivity.java');
-              main=main.replace(/(package [^;]+;)/,'$1\n\nimport '+namespace+'.MeridianWidgetPlugin;');
+              const methodAt = main.indexOf('public void onCreate(');
+              const openAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf('{', main.indexOf('extends BridgeActivity'));
+              if(openAt < 0) throw new Error('Could not find MainActivity.java insertion point');
+              const body = methodAt >= 0 ? '\\n        registerPlugin(MeridianWidgetPlugin.class);' : '\\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(MeridianWidgetPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }';
+              main = main.slice(0, openAt + 1) + body + main.slice(openAt + 1);
+              main = main.replace('package '+namespace+';', 'package '+namespace+';\\n\\nimport '+namespace+'.MeridianWidgetPlugin;');
             }
-          }else if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')){
-            if(/override fun onCreate\(/.test(main)) main=main.replace(/(override fun onCreate\([^)]*\)\s*\{)/,'$1\n        registerPlugin(MeridianWidgetPlugin::class.java)');
-            else main=main.replace(/(class MainActivity\s*:\s*BridgeActivity\(\)\s*\{)/,'$1\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(MeridianWidgetPlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }');
-            if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')) throw new Error('Could not register widget plugin in MainActivity.kt');
-            main=main.replace(/(package [^\n]+)/,'$1\n\nimport '+namespace+'.MeridianWidgetPlugin');
+          } else if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')){
+            const methodAt = main.indexOf('override fun onCreate(');
+            const classAt = main.indexOf('class MainActivity');
+            const openAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf(')', classAt) + 1;
+            if(openAt <= 0) throw new Error('Could not find MainActivity.kt insertion point');
+            const body = methodAt >= 0 ? '\\n        registerPlugin(MeridianWidgetPlugin::class.java)' : ' {\\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\\n        registerPlugin(MeridianWidgetPlugin::class.java)\\n        super.onCreate(savedInstanceState)\\n    }\\n';
+            main = main.slice(0, openAt + 1) + body + main.slice(openAt + 1);
+            main = main.replace('package '+namespace, 'package '+namespace+'\\n\\nimport '+namespace+'.MeridianWidgetPlugin');
           }
           """
           s = s[:start] + block + s[end:]
@@ -99,19 +98,16 @@ jobs:
           PY
           node --check patches/apply-meridian-widget.mjs
           node patches/apply-meridian-widget.mjs
-
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -124,27 +120,20 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           set -o pipefail
           "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
-
       - name: Type-check
         run: npm run typecheck
-
       - name: Run Meridian tests
         run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts
-
       - name: Sync Capacitor Android project
         run: npm run cap:sync
-
       - name: Build installable debug APK
         run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
-
       - name: Verify APK exists and is non-empty
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
           ls -lh android/app/build/outputs/apk/debug/app-debug.apk
-
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
