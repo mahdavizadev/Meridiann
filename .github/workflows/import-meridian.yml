@@ -15,14 +15,11 @@ on:
       - "patches/apply-residency-home.mjs"
       - "patches/apply-meridian-widget.gz.b64"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 concurrency:
   group: meridian-android-apk
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -68,9 +65,11 @@ jobs:
           lines = p.read_text().splitlines()
           for i, line in enumerate(lines):
               if line.startswith("const namespace="):
-                  lines[i] = '''const namespace=gradle.match(/namespace\\s*(?:=\\s*)?["']([^"']+)["']/)?.[1] || gradle.match(/applicationId\\s*(?:=\\s*)?["']([^"']+)["']/)?.[1];'''
+                  lines[i] = r'''const namespace=gradle.match(/namespace\s*(?:=\s*)?["']([^"']+)["']/)?.[1] || gradle.match(/applicationId\s*(?:=\s*)?["']([^"']+)["']/)?.[1];'''
               elif line.startswith("const javaRoot="):
-                  lines[i] = "const javaRoot='android/app/src/main/java/'+namespace.replace(/\\./g,'/');"
+                  lines[i] = r'''const javaRoot='android/app/src/main/java/'+namespace.replace(/\./g,'/');'''
+              if '.join("\\n");' in line:
+                  lines[i] = line.replace('.join("\\n");', '.join("\\\\n");')
           s = "\n".join(lines) + "\n"
           start = s.index("if(mainPath.endsWith('.java')){")
           end = s.index("write(mainPath,main);", start)
@@ -86,10 +85,10 @@ jobs:
           } else if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')){
             const methodAt = main.indexOf('override fun onCreate(');
             const classAt = main.indexOf('class MainActivity');
-            const openAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf(')', classAt) + 1;
-            if(openAt <= 0) throw new Error('Could not find MainActivity.kt insertion point');
+            const closeAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf(')', classAt);
+            if(closeAt < 0) throw new Error('Could not find MainActivity.kt insertion point');
             const body = methodAt >= 0 ? '\\n        registerPlugin(MeridianWidgetPlugin::class.java)' : ' {\\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\\n        registerPlugin(MeridianWidgetPlugin::class.java)\\n        super.onCreate(savedInstanceState)\\n    }\\n';
-            main = main.slice(0, openAt + 1) + body + main.slice(openAt + 1);
+            main = main.slice(0, closeAt + 1) + body + main.slice(closeAt + 1);
             main = main.replace('package '+namespace, 'package '+namespace+'\\n\\nimport '+namespace+'.MeridianWidgetPlugin');
           }
           """
