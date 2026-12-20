@@ -22,3 +22,11 @@
 ## Verification
 - GitHub Actions runs TypeScript type-checking, Meridian tests, Capacitor Android sync, and a Gradle debug APK build.
 - The final APK is published as the `Meridian-debug-APK` workflow artifact after the build and file-size checks pass.
+
+## Android widget (v2)
+- The message is the hero: about 60% of the widget, serif, auto-sized from 16sp to 36sp. The category label sits above it.
+- Task status is quiet: a slim progress bar, small muted text, and done tasks fade with a strike-through.
+- Only tasks enabled for today are shown, and numeric targets display like `MCQ · 20/50`.
+- The widget asks the launcher for a 4x5 default size and stays freely resizable.
+- The "Tasks first" layout is still available in Plan → Home-screen widget.
+- Applied by patches/redesign-meridian-widget-v2.mjs after the earlier widget patches.

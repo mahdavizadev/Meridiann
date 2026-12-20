@@ -16,6 +16,7 @@ on:
       - "patches/apply-meridian-widget.gz.b64"
       - "patches/redesign-meridian-widget.mjs"
       - "patches/fix-widget-host-compat.mjs"
+      - "patches/redesign-meridian-widget-v2.mjs"
   workflow_dispatch:
 permissions:
   contents: read
@@ -103,6 +104,10 @@ jobs:
         run: node patches/redesign-meridian-widget.mjs
       - name: Harden Android widget host compatibility
         run: node patches/fix-widget-host-compat.mjs
+      - name: Apply message-first widget v2 with live task status
+        run: |
+          node --check patches/redesign-meridian-widget-v2.mjs
+          node patches/redesign-meridian-widget-v2.mjs
       - name: Preserve widget generator for redesign
         uses: actions/upload-artifact@v4
         with:
@@ -136,7 +141,7 @@ jobs:
       - name: Type-check
         run: npm run typecheck
       - name: Run Meridian tests
-        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts
+        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts src/lib/meridian/widget-rows.test.ts
       - name: Sync Capacitor Android project
         run: npm run cap:sync
       - name: Build installable debug APK
