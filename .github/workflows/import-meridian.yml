@@ -97,6 +97,12 @@ jobs:
           PY
           node --check patches/apply-meridian-widget.mjs
           node patches/apply-meridian-widget.mjs
+      - name: Preserve widget generator for redesign
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-widget-generator
+          path: patches/apply-meridian-widget.mjs
+          retention-days: 3
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
