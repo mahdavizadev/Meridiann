@@ -1,5 +1,4 @@
 name: Build Meridian Android APK
-# Re-run on the corrected source refresh script revision.
 on:
   push:
     branches: [main, "feature/meridian-home-apk-build"]
@@ -14,6 +13,7 @@ on:
       - "patches/meridian-study-dashboard.patch.gz.b64"
       - "patches/meridian-study-supplement.patch.gz.b64"
       - "patches/apply-residency-home.mjs"
+      - "patches/apply-meridian-widget.gz.b64"
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out the repository
         uses: actions/checkout@v4
 
       - name: Extract the committed Meridian source
@@ -66,6 +66,39 @@ jobs:
 
       - name: Apply Residency defaults and fixed-height home screen
         run: node patches/apply-residency-home.mjs
+
+      - name: Add Meridian Daily Android widget
+        shell: bash
+        run: |
+          base64 -d patches/apply-meridian-widget.gz.b64 | gunzip -c > patches/apply-meridian-widget.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("patches/apply-meridian-widget.mjs")
+          s = p.read_text()
+          s = s.replace(r"namespace\\s*", r"namespace\s*")
+          s = s.replace(r"applicationId\\s*", r"applicationId\s*")
+          s = s.replace(r"namespace.replace(/\\\\./g", r"namespace.replace(/\\./g")
+          start = s.index("if(mainPath.endsWith('.java')){")
+          end = s.index("write(mainPath,main);", start)
+          block = r"""if(mainPath.endsWith('.java')){
+            if(!main.includes('registerPlugin(MeridianWidgetPlugin.class)')){
+              if(/public void onCreate\(/.test(main)) main=main.replace(/(public void onCreate\([^)]*\)\s*\{)/,'$1\n        registerPlugin(MeridianWidgetPlugin.class);');
+              else main=main.replace(/(extends BridgeActivity\s*\{)/,'$1\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(MeridianWidgetPlugin.class);\n        super.onCreate(savedInstanceState);\n    }');
+              if(!main.includes('registerPlugin(MeridianWidgetPlugin.class)')) throw new Error('Could not register widget plugin in MainActivity.java');
+              main=main.replace(/(package [^;]+;)/,'$1\n\nimport '+namespace+'.MeridianWidgetPlugin;');
+            }
+          }else if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')){
+            if(/override fun onCreate\(/.test(main)) main=main.replace(/(override fun onCreate\([^)]*\)\s*\{)/,'$1\n        registerPlugin(MeridianWidgetPlugin::class.java)');
+            else main=main.replace(/(class MainActivity\s*:\s*BridgeActivity\(\)\s*\{)/,'$1\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(MeridianWidgetPlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }');
+            if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')) throw new Error('Could not register widget plugin in MainActivity.kt');
+            main=main.replace(/(package [^\n]+)/,'$1\n\nimport '+namespace+'.MeridianWidgetPlugin');
+          }
+          """
+          s = s[:start] + block + s[end:]
+          p.write_text(s)
+          PY
+          node --check patches/apply-meridian-widget.mjs
+          node patches/apply-meridian-widget.mjs
 
       - name: Set up Node
         uses: actions/setup-node@v4
