@@ -75,7 +75,7 @@ jobs:
           end = s.index("write(mainPath,main);", start)
           block = """if(mainPath.endsWith('.java')){
             if(!main.includes('registerPlugin(MeridianWidgetPlugin.class)')){
-              const methodAt = main.indexOf('public void onCreate(');
+              const methodAt = main.indexOf('void onCreate(');
               const openAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf('{', main.indexOf('extends BridgeActivity'));
               if(openAt < 0) throw new Error('Could not find MainActivity.java insertion point');
               const body = methodAt >= 0 ? '\\n        registerPlugin(MeridianWidgetPlugin.class);' : '\\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(MeridianWidgetPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }';
