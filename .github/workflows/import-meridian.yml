@@ -15,6 +15,7 @@ on:
       - "patches/apply-residency-home.mjs"
       - "patches/apply-meridian-widget.gz.b64"
       - "patches/redesign-meridian-widget.mjs"
+      - "patches/fix-widget-host-compat.mjs"
   workflow_dispatch:
 permissions:
   contents: read
