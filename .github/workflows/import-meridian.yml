@@ -1,7 +1,7 @@
 name: Build Meridian Android APK
 on:
   push:
-    branches: [main, "feature/meridian-home-apk-build"]
+    branches: [main, "feature/meridian-home-apk-build", "feature/meridian-study-widget-cleanup-2026-12-21"]
     paths:
       - "Meridian-source.zip"
       - ".github/workflows/import-meridian.yml"
@@ -108,6 +108,18 @@ jobs:
         run: |
           node --check patches/redesign-meridian-widget-v2.mjs
           node patches/redesign-meridian-widget-v2.mjs
+      - name: Preserve fully patched source for UI work
+        uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-patched-source
+          path: |
+            src/
+            android/
+            package.json
+            package-lock.json
+            patches/
+          if-no-files-found: error
+          retention-days: 3
       - name: Preserve widget generator for redesign
         uses: actions/upload-artifact@v4
         with:
