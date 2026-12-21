@@ -17,6 +17,7 @@ on:
       - "patches/redesign-meridian-widget.mjs"
       - "patches/fix-widget-host-compat.mjs"
       - "patches/redesign-meridian-widget-v2.mjs"
+      - "patches/meridian-ui-cleanup.patch.gz.b64"
   workflow_dispatch:
 permissions:
   contents: read
@@ -108,6 +109,8 @@ jobs:
         run: |
           node --check patches/redesign-meridian-widget-v2.mjs
           node patches/redesign-meridian-widget-v2.mjs
+      - name: Apply compact Study, diagrams tab, swipe navigation, and settings cleanup
+        run: base64 -d patches/meridian-ui-cleanup.patch.gz.b64 | gunzip -c | git apply
       - name: Preserve fully patched source for UI work
         uses: actions/upload-artifact@v4
         with:
