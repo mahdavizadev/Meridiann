@@ -194,21 +194,11 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          old = """    signingConfigs {
-          release {
-              if (keystorePropertiesFile.exists()) {
-                  storeFile rootProject.file(keystoreProperties['storeFile'])
-                  storePassword keystoreProperties['storePassword']
-                  keyAlias keystoreProperties['keyAlias']
-                  keyPassword keystoreProperties['keyPassword']
-              }
-          }
-      }
-      buildTypes {
-          release {"""
-          new = """    signingConfigs {
+          pattern = r"    signingConfigs \\{.*?    \\}\\n    buildTypes \\{\\n        release \\{"
+          replacement = """    signingConfigs {
           release {
               def signingFile = System.getenv('MERIDIAN_KEYSTORE_FILE')
               if (signingFile) {
@@ -229,9 +219,10 @@ jobs:
               signingConfig signingConfigs.release
           }
           release {"""
-          if old not in s:
-              raise SystemExit("Expected Android signing/buildTypes block was not found; refusing to alter Gradle config.")
-          p.write_text(s.replace(old, new, 1))
+          updated, count = re.subn(pattern, lambda _: replacement, s, count=1, flags=re.S)
+          if count != 1:
+              raise SystemExit("Could not safely locate Android signing configuration.")
+          p.write_text(updated)
           PY
           chmod +x android/gradlew
           cd android
