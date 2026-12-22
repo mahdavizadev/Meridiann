@@ -184,7 +184,7 @@ write("android/app/src/main/res/layout/meridian_notification_expanded.xml", `<?x
         android:layout_marginTop="10dp" android:text="A THOUGHT TO CARRY" android:textColor="#9DC8B1" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.12" />
     <TextView android:id="@+id/dashboard_message" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:text="Make today count." android:textColor="#F5F3EC" android:textSize="20sp"
-        android:fontFamily="serif" android:maxLines="3" android:ellipsize="end" />
+        android:fontFamily="serif" android:textSize="18sp" android:includeFontPadding="false" />
     <TextView android:id="@+id/dashboard_status" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp" android:text="0 of 0 tasks complete" android:textColor="#D0DDD7" android:textSize="12sp" android:textStyle="bold" />
     <ProgressBar android:id="@+id/dashboard_progress" style="?android:attr/progressBarStyleHorizontal"
