@@ -19,6 +19,10 @@
 - The configurable morning notification remains enabled by default at 06:10.
 - Existing notification scheduling, permission guidance, and backup/import/export remain in place.
 
+## Themes and notification presentation
+- Added five coordinated themes: Obsidian, Ivory, Evergreen, Deep Blue, and Rosewood. The selected palette is applied to the app and Android dashboard notification.
+- The persistent notification prioritises a longer message preview by default, with a Plan setting to switch back to the shorter preview. Android still determines the actual collapsed/expanded state and available height.
+
 ## Verification
 - GitHub Actions runs TypeScript type-checking, Meridian tests, Capacitor Android sync, and a Gradle debug APK build.
 - The final APK is published as the `Meridian-debug-APK` workflow artifact after the build and file-size checks pass.
