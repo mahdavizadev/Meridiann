@@ -166,7 +166,7 @@ jobs:
         run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts src/lib/meridian/widget-rows.test.ts
       - name: Sync Capacitor Android project
         run: npm run cap:sync
-      - name: Configure persistent Meridian signing key
+      - name: Decode persistent Meridian signing key
         shell: bash
         env:
           MERIDIAN_KEYSTORE_BASE64: ${{ secrets.MERIDIAN_KEYSTORE_BASE64 }}
@@ -185,48 +185,30 @@ jobs:
           test -s android/meridian-signing.jks
           keytool -list -keystore android/meridian-signing.jks -storepass "$MERIDIAN_KEYSTORE_PASSWORD" -alias "$MERIDIAN_KEY_ALIAS" >/dev/null
           echo "Persistent signing keystore validated."
-      - name: Build installable debug APK with persistent signature
+      - name: Configure Gradle to use the persistent signing key
+        shell: bash
         env:
-          MERIDIAN_KEYSTORE_FILE: meridian-signing.jks
           MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
           MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
           MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
+        run: python3 patches/configure-meridian-signing.py
+      - name: Build installable debug APK with persistent signature
+        run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
+      - name: Verify APK signature matches persistent keystore
+        shell: bash
+        env:
+          MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
+          MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("android/app/build.gradle")
-          s = p.read_text()
-          pattern = r"    signingConfigs \\{.*?    \\}\\n    buildTypes \\{\\n        release \\{"
-          replacement = """    signingConfigs {
-          release {
-              def signingFile = System.getenv('MERIDIAN_KEYSTORE_FILE')
-              if (signingFile) {
-                  storeFile rootProject.file(signingFile)
-                  storePassword System.getenv('MERIDIAN_KEYSTORE_PASSWORD')
-                  keyAlias System.getenv('MERIDIAN_KEY_ALIAS')
-                  keyPassword System.getenv('MERIDIAN_KEY_PASSWORD')
-              } else if (keystorePropertiesFile.exists()) {
-                  storeFile rootProject.file(keystoreProperties['storeFile'])
-                  storePassword keystoreProperties['storePassword']
-                  keyAlias keystoreProperties['keyAlias']
-                  keyPassword keystoreProperties['keyPassword']
-              }
-          }
-      }
-      buildTypes {
-          debug {
-              signingConfig signingConfigs.release
-          }
-          release {"""
-          updated, count = re.subn(pattern, lambda _: replacement, s, count=1, flags=re.S)
-          if count != 1:
-              raise SystemExit("Could not safely locate Android signing configuration.")
-          p.write_text(updated)
-          PY
-          chmod +x android/gradlew
-          cd android
-          ./gradlew --no-daemon assembleDebug
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          APK_CERT=$("$APKSIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')
+          KEY_CERT=$(keytool -list -v -keystore android/meridian-signing.jks -storepass "$MERIDIAN_KEYSTORE_PASSWORD" -alias "$MERIDIAN_KEY_ALIAS" | awk -F': ' '/SHA256:/ {gsub(":","",$2); print tolower($2); exit}')
+          APK_CERT=$(printf '%s' "$APK_CERT" | tr '[:upper:]' '[:lower:]' | tr -d ':')
+          test -n "$APK_CERT" && test "$APK_CERT" = "$KEY_CERT"
+          echo "APK signature matches the persistent Meridian keystore."
       - name: Verify APK exists and is non-empty
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
