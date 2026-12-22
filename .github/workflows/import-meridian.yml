@@ -22,6 +22,7 @@ on:
       - "patches/fix-meridian-study-settings.mjs"
       - "patches/fix-meridian-study-rows-hours.mjs"
       - "patches/add-meridian-dashboard-notification.mjs"
+      - "patches/add-meridian-themes.mjs"
   workflow_dispatch:
 permissions:
   contents: read
@@ -121,6 +122,8 @@ jobs:
         run: node --check patches/fix-meridian-study-rows-hours.mjs && node patches/fix-meridian-study-rows-hours.mjs
       - name: Add persistent Meridian notification dashboard
         run: node --check patches/add-meridian-dashboard-notification.mjs && node patches/add-meridian-dashboard-notification.mjs
+      - name: Apply coordinated Meridian themes and fuller notification preview
+        run: node --check patches/add-meridian-themes.mjs && node patches/add-meridian-themes.mjs
       - name: Preserve fully patched source for UI work
         uses: actions/upload-artifact@v4
         with:
