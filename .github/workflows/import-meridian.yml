@@ -20,6 +20,7 @@ on:
       - "patches/meridian-ui-cleanup.patch.gz.b64"
       - "src/components/meridian/diagrams.tsx"
       - "patches/fix-meridian-study-settings.mjs"
+      - "patches/fix-meridian-study-rows-hours.mjs"
   workflow_dispatch:
 permissions:
   contents: read
