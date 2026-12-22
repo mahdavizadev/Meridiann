@@ -23,6 +23,7 @@ on:
       - "patches/fix-meridian-study-rows-hours.mjs"
       - "patches/add-meridian-dashboard-notification.mjs"
       - "patches/add-meridian-themes.mjs"
+      - "patches/refine-meridian-collapsed-notification.mjs"
   workflow_dispatch:
 permissions:
   contents: read
@@ -124,6 +125,8 @@ jobs:
         run: node --check patches/add-meridian-dashboard-notification.mjs && node patches/add-meridian-dashboard-notification.mjs
       - name: Apply coordinated Meridian themes and fuller notification preview
         run: node --check patches/add-meridian-themes.mjs && node patches/add-meridian-themes.mjs
+      - name: Refine collapsed notification to a task-and-hours summary
+        run: node --check patches/refine-meridian-collapsed-notification.mjs && node patches/refine-meridian-collapsed-notification.mjs
       - name: Preserve fully patched source for UI work
         uses: actions/upload-artifact@v4
         with:
