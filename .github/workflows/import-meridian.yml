@@ -21,6 +21,7 @@ on:
       - "src/components/meridian/diagrams.tsx"
       - "patches/fix-meridian-study-settings.mjs"
       - "patches/fix-meridian-study-rows-hours.mjs"
+      - "patches/add-meridian-dashboard-notification.mjs"
   workflow_dispatch:
 permissions:
   contents: read
@@ -118,6 +119,8 @@ jobs:
         run: node --check patches/fix-meridian-study-settings.mjs && node patches/fix-meridian-study-settings.mjs
       - name: Apply one-row task layout and organized study-hours entry
         run: node --check patches/fix-meridian-study-rows-hours.mjs && node patches/fix-meridian-study-rows-hours.mjs
+      - name: Add persistent Meridian notification dashboard
+        run: node --check patches/add-meridian-dashboard-notification.mjs && node patches/add-meridian-dashboard-notification.mjs
       - name: Preserve fully patched source for UI work
         uses: actions/upload-artifact@v4
         with:
@@ -233,6 +236,10 @@ jobs:
           grep -q 'android.appwidget.provider' /tmp/meridian-manifest.txt
           "$AAPT" dump resources "$APK" | grep -q 'meridian_widget_info'
           echo "Compiled APK contains MeridianWidgetProvider and its AppWidgetProviderInfo resource."
+          grep -q "android.permission.POST_NOTIFICATIONS" /tmp/meridian-manifest.txt
+          "$AAPT" dump resources "$APK" | grep -q "meridian_notification_compact"
+          "$AAPT" dump resources "$APK" | grep -q "meridian_notification_expanded"
+          echo "Compiled APK contains the persistent Meridian notification layouts and Android notification permission."
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
