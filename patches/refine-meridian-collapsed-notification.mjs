@@ -48,4 +48,4 @@ replaceOnce(
   'notification system preview'
 );
 
-console.log('Collapsed notification now shows only a clean progress summary; the full message remains in the expanded view.');
+console.log('Collapsed notification shows tasks, study hours, and progress only; the full message remains in the expanded view.');
