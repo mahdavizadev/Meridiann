@@ -166,8 +166,76 @@ jobs:
         run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts src/lib/meridian/widget-rows.test.ts
       - name: Sync Capacitor Android project
         run: npm run cap:sync
-      - name: Build installable debug APK
-        run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
+      - name: Configure persistent Meridian signing key
+        shell: bash
+        env:
+          MERIDIAN_KEYSTORE_BASE64: ${{ secrets.MERIDIAN_KEYSTORE_BASE64 }}
+          MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
+          MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
+          MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in MERIDIAN_KEYSTORE_BASE64 MERIDIAN_KEYSTORE_PASSWORD MERIDIAN_KEY_ALIAS MERIDIAN_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "Required GitHub Actions secret $name is missing."
+              exit 1
+            fi
+          done
+          printf '%s' "$MERIDIAN_KEYSTORE_BASE64" | base64 --decode > android/meridian-signing.jks
+          test -s android/meridian-signing.jks
+          keytool -list -keystore android/meridian-signing.jks -storepass "$MERIDIAN_KEYSTORE_PASSWORD" -alias "$MERIDIAN_KEY_ALIAS" >/dev/null
+          echo "Persistent signing keystore validated."
+      - name: Build installable debug APK with persistent signature
+        env:
+          MERIDIAN_KEYSTORE_FILE: meridian-signing.jks
+          MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
+          MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
+          MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          old = """    signingConfigs {
+          release {
+              if (keystorePropertiesFile.exists()) {
+                  storeFile rootProject.file(keystoreProperties['storeFile'])
+                  storePassword keystoreProperties['storePassword']
+                  keyAlias keystoreProperties['keyAlias']
+                  keyPassword keystoreProperties['keyPassword']
+              }
+          }
+      }
+      buildTypes {
+          release {"""
+          new = """    signingConfigs {
+          release {
+              def signingFile = System.getenv('MERIDIAN_KEYSTORE_FILE')
+              if (signingFile) {
+                  storeFile rootProject.file(signingFile)
+                  storePassword System.getenv('MERIDIAN_KEYSTORE_PASSWORD')
+                  keyAlias System.getenv('MERIDIAN_KEY_ALIAS')
+                  keyPassword System.getenv('MERIDIAN_KEY_PASSWORD')
+              } else if (keystorePropertiesFile.exists()) {
+                  storeFile rootProject.file(keystoreProperties['storeFile'])
+                  storePassword keystoreProperties['storePassword']
+                  keyAlias keystoreProperties['keyAlias']
+                  keyPassword keystoreProperties['keyPassword']
+              }
+          }
+      }
+      buildTypes {
+          debug {
+              signingConfig signingConfigs.release
+          }
+          release {"""
+          if old not in s:
+              raise SystemExit("Expected Android signing/buildTypes block was not found; refusing to alter Gradle config.")
+          p.write_text(s.replace(old, new, 1))
+          PY
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon assembleDebug
       - name: Verify APK exists and is non-empty
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
