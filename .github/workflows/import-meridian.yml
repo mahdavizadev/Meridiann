@@ -181,10 +181,20 @@ jobs:
               exit 1
             fi
           done
-          printf '%s' "$MERIDIAN_KEYSTORE_BASE64" | base64 --decode > android/meridian-signing.jks
-          test -s android/meridian-signing.jks
-          keytool -list -keystore android/meridian-signing.jks -storepass "$MERIDIAN_KEYSTORE_PASSWORD" -alias "$MERIDIAN_KEY_ALIAS" >/dev/null
-          echo "Persistent signing keystore validated."
+          python3 - <<'PY'
+          import base64, os, re
+          from pathlib import Path
+          raw = re.sub(r"\\s+", "", os.environ["MERIDIAN_KEYSTORE_BASE64"])
+          try:
+              decoded = base64.b64decode(raw, validate=True)
+          except Exception as exc:
+              raise SystemExit("MERIDIAN_KEYSTORE_BASE64 is not valid base64. Re-copy the complete contents of MERIDIAN_KEYSTORE_BASE64.txt into that GitHub secret (without quotes).") from exc
+          if not decoded:
+              raise SystemExit("The decoded Meridian keystore is empty.")
+          Path("android/meridian-signing.jks").write_bytes(decoded)
+          print(f"Decoded keystore file ({len(decoded)} bytes).")
+          PY
+          keytool -list -keystore android/meridian-signing.jks -storepass "$MERIDIAN_KEYSTORE_PASSWORD" -alias "$MERIDIAN_KEY_ALIAS"
       - name: Configure Gradle to use the persistent signing key
         shell: bash
         env:
