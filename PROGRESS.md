@@ -21,7 +21,8 @@
 
 ## Themes and notification presentation
 - Added five coordinated themes: Obsidian, Ivory, Evergreen, Deep Blue, and Rosewood. The selected palette is applied to the app and Android dashboard notification.
-- The persistent notification prioritises a longer message preview by default, with a Plan setting to switch back to the shorter preview. Android still determines the actual collapsed/expanded state and available height.
+- The collapsed notification is a compact study dashboard with task completion, study hours, and a progress bar; it contains no motivational quote or truncated message. Expanding the notification reveals the full daily message, task details, and hours.
+- Android still controls the actual collapsed/expanded state and available height.
 
 ## Verification
 - GitHub Actions runs TypeScript type-checking, Meridian tests, Capacitor Android sync, and a Gradle debug APK build.
