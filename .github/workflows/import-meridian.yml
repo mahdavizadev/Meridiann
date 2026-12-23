@@ -21,6 +21,7 @@ on:
       - "src/components/meridian/diagrams.tsx"
       - "patches/fix-meridian-study-settings.mjs"
       - "patches/fix-meridian-study-rows-hours.mjs"
+      - "patches/add-smart-task-progress.mjs"
       - "patches/add-meridian-dashboard-notification.mjs"
       - "patches/add-meridian-themes.mjs"
       - "patches/refine-meridian-collapsed-notification.mjs"
@@ -121,6 +122,8 @@ jobs:
         run: node --check patches/fix-meridian-study-settings.mjs && node patches/fix-meridian-study-settings.mjs
       - name: Apply one-row task layout and organized study-hours entry
         run: node --check patches/fix-meridian-study-rows-hours.mjs && node patches/fix-meridian-study-rows-hours.mjs
+      - name: Add smart per-task progress entry and configurable increments
+        run: node --check patches/add-smart-task-progress.mjs && node patches/add-smart-task-progress.mjs
       - name: Add persistent Meridian notification dashboard
         run: node --check patches/add-meridian-dashboard-notification.mjs && node patches/add-meridian-dashboard-notification.mjs
       - name: Apply coordinated Meridian themes and fuller notification preview
