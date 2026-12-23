@@ -1,48 +1,22 @@
-import fs from "node:fs";
-
-const read = (path) => fs.readFileSync(path, "utf8");
-const write = (path, value) => fs.writeFileSync(path, value);
-function once(source, before, after, label) {
-  const count = source.split(before).length - 1;
-  if (count !== 1) throw new Error(label + ": expected one anchor, found " + count);
-  return source.replace(before, after);
-}
-
-let tasks = read("src/components/meridian/tasks.tsx");
-tasks = once(tasks,
-  '<div className="mt-3 grid grid-cols-2 content-start gap-2">',
-  '<div className="mt-3 grid grid-cols-1 content-start gap-0 divide-y divide-line">',
-  "single-column task list");
-tasks = once(tasks,
-  '<div key={task.id} className="flex min-h-[4.25rem] items-center justify-between gap-2 rounded-xl border border-line bg-bg px-2.5 py-2">',
-  '<div key={task.id} className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4">',
-  "full-width task row");
-tasks = once(tasks,
-  '<p className={`text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>',
-  '<p className={`break-words whitespace-normal text-sm leading-snug ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>',
-  "wrapping task title");
-tasks = once(tasks,
-  '<p className="mt-1 text-[10px] text-muted">Target {task.target ?? 100}</p>',
-  '<p className="mt-1 text-xs tabular-nums text-muted">Target: {task.target ?? 100}</p>',
-  "readable task target");
-tasks = once(tasks,
-  '<div className="flex items-center gap-2">',
-  '<div className="flex shrink-0 items-center justify-end gap-2">',
-  "numeric task controls");
-tasks = once(tasks,
-  'className="h-9 w-14 rounded-control border border-line bg-elev px-1 text-right text-sm tabular-nums outline-none"',
-  'className="h-11 w-24 rounded-control border border-line bg-elev px-3 text-right text-sm tabular-nums outline-none"',
-  "numeric task input");
-write("src/components/meridian/tasks.tsx", tasks);
-
-let study = read("src/components/meridian/study.tsx");
-study = once(study,
-  '<div className="flex items-end gap-3">',
-  '<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">',
-  "study hours input alignment");
-study = once(study,
-  '<Button className="mb-0.5" onClick={saveStudyHours}>Save</Button>',
-  '<Button className="h-11 min-w-24" onClick={saveStudyHours}>Save</Button>',
-  "study hours save button alignment");
-write("src/components/meridian/study.tsx", study);
-console.log("Applied one-task-per-row layout and aligned study-hours input and Save control.");
+import fs from 'node:fs';
+const read = p => fs.readFileSync(p,'utf8');
+const write = (p,s) => fs.writeFileSync(p,s);
+function once(s,a,b,label){const n=s.split(a).length-1;if(n!==1)throw new Error(`${label}: expected one anchor, found ${n}`);return s.replace(a,b)}
+let tasks=read('src/components/meridian/tasks.tsx');
+tasks=once(tasks,'<section className="min-h-0 flex-1 rounded-card border border-line bg-elev p-3">','<section className="min-h-0 shrink-0 rounded-card border border-line bg-elev p-3">','remove artificial task panel stretch');
+tasks=once(tasks,
+'  function update(taskId: string, value: number) {\n    const current = useMeridian.getState().taskProgressByDate;\n    patch({ taskProgressByDate: { ...current, [date]: { ...(current[date] ?? {}), [taskId]: value } } });\n  }',
+'  function update(taskId: string, value: number) {\n    const current = useMeridian.getState().taskProgressByDate;\n    patch({ taskProgressByDate: { ...current, [date]: { ...(current[date] ?? {}), [taskId]: value } } });\n  }\n\n  function adjust(taskId: string, delta: number) {\n    const current = progress[taskId] ?? 0;\n    update(taskId, Math.max(0, Math.min(1000000, current + delta)));\n  }', 'numeric task adjustment');
+tasks=once(tasks,
+'                <div className="flex shrink-0 items-center justify-end gap-2">\n                  <input\n                    aria-label={`${task.title} completed`}\n                    type="number"\n                    min="0"\n                    max="1000000"\n                    value={value}\n                    onChange={(event) => update(task.id, Math.max(0, Math.min(1000000, Math.floor(Number(event.target.value) || 0))))}\n                    className="h-11 w-24 rounded-control border border-line bg-elev px-3 text-right text-sm tabular-nums outline-none"\n                  />\n                  <span className="text-xs text-muted">/{task.target ?? 100}</span>\n                </div>',
+'                <div className="flex shrink-0 items-center gap-2">\n                  <button type="button" aria-label={`Decrease ${task.title}`} onClick={() => adjust(task.id, -1)} className="grid size-10 place-items-center rounded-full border border-line bg-bg text-lg text-fg active:scale-95">−</button>\n                  <span aria-label={`${task.title} completed`} className="min-w-7 text-center text-base font-semibold tabular-nums text-fg">{value}</span>\n                  <button type="button" aria-label={`Increase ${task.title}`} onClick={() => adjust(task.id, 1)} className="grid size-10 place-items-center rounded-full border border-line bg-bg text-lg text-fg active:scale-95">+</button>\n                  <span className="text-xs text-muted">/{task.target ?? 100}</span>\n                </div>', 'touch numeric task controls');
+write('src/components/meridian/tasks.tsx',tasks);
+let study=read('src/components/meridian/study.tsx');
+study=once(study,'<div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden py-1">','<div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden py-1">','compact study spacing');
+study=once(study,'  useEffect(() => {\n    const timer = window.setInterval(() => setNow(new Date()), 60000);\n    return () => window.clearInterval(timer);\n  }, []);','  useEffect(() => {\n    const timer = window.setInterval(() => setNow(new Date()), 60000);\n    return () => window.clearInterval(timer);\n  }, []);\n\n  useEffect(() => {\n    if (!saved) return;\n    const timer = window.setTimeout(() => setSaved(false), 2200);\n    return () => window.clearTimeout(timer);\n  }, [saved]);','fade save confirmation');
+study=once(study,'<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">\n          <div className="min-w-0 flex-1">\n            <Field label="Study hours today" type="number" min="0" max="18" step="0.1" inputMode="decimal" placeholder="e.g. 6.5" value={hours} onChange={(event) => { setHours(event.target.value); setSaved(false); }} />\n          </div>\n          <Button className="h-11 min-w-24" onClick={saveStudyHours}>Save</Button>\n        </div>',
+'<div className="flex items-center justify-between gap-3">\n          <div className="min-w-0">\n            <p className="text-sm font-medium text-fg">Study hours today</p>\n            <p className="mt-0.5 text-xs text-muted">Tap to adjust · maximum 18 hours</p>\n          </div>\n          <div className="flex shrink-0 items-center gap-2">\n            <button type="button" aria-label="Decrease study hours" onClick={() => { setHours(String(Math.max(0, Math.round(((Number(hours) || 0) - 0.5) * 10) / 10))); setSaved(false); }} className="grid size-11 place-items-center rounded-full border border-line bg-bg text-xl active:scale-95">−</button>\n            <span className="min-w-12 text-center text-xl font-semibold tabular-nums">{(Number(hours) || 0).toFixed(1)}</span>\n            <button type="button" aria-label="Increase study hours" onClick={() => { setHours(String(Math.min(18, Math.round(((Number(hours) || 0) + 0.5) * 10) / 10))); setSaved(false); }} className="grid size-11 place-items-center rounded-full border border-line bg-bg text-xl active:scale-95">+</button>\n          </div>\n        </div>\n        <Button className="mt-3 h-11 w-full" onClick={saveStudyHours}>{saved ? "✓ Saved" : "Save today’s progress"}</Button>',
+'compact touch-friendly study-hours control');
+study=once(study,'{saved ? <p role="status" className="mt-2 text-xs text-muted">Today’s hours saved.</p> : null}','{saved ? <p role="status" className="mt-2 animate-pulse text-center text-xs font-medium text-accent">✓ Today’s progress saved</p> : null}','save confirmation');
+write('src/components/meridian/study.tsx',study);
+console.log('Applied compact daily-hours spacing, task steppers, study-hours stepper, and save confirmation.');
