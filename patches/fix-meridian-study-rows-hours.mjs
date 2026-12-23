@@ -7,15 +7,15 @@ tasks=once(tasks,'<section className="min-h-0 flex-1 rounded-card border border-
 tasks=once(tasks,
 '  function update(taskId: string, value: number) {\n    const current = useMeridian.getState().taskProgressByDate;\n    patch({ taskProgressByDate: { ...current, [date]: { ...(current[date] ?? {}), [taskId]: value } } });\n  }',
 '  function update(taskId: string, value: number) {\n    const current = useMeridian.getState().taskProgressByDate;\n    patch({ taskProgressByDate: { ...current, [date]: { ...(current[date] ?? {}), [taskId]: value } } });\n  }\n\n  function adjust(taskId: string, delta: number) {\n    const current = progress[taskId] ?? 0;\n    update(taskId, Math.max(0, Math.min(1000000, current + delta)));\n  }', 'numeric task adjustment');
-const numericInput = tasks.indexOf('<input\\n                    aria-label={task.title + " completed"}');
-if (numericInput < 0) throw new Error('numeric task input anchor not found');
-const numericClose = tasks.indexOf('/>', numericInput);
-const wrapperStart = tasks.lastIndexOf('<div className=', numericInput);
-if (numericClose < 0 || wrapperStart < 0) throw new Error('numeric task controls could not be located');
-const wrapperEnd = tasks.indexOf('</div>', tasks.indexOf('<span className="text-xs text-muted">/{task.target ?? 100}</span>', numericClose));
-if (wrapperEnd < 0) throw new Error('numeric task control wrapper end not found');
-const numericReplacement = `<div className="flex shrink-0 items-center gap-2">\\n                  <button type="button" aria-label={"Decrease " + task.title} onClick={() => adjust(task.id, -1)} className="grid size-10 place-items-center rounded-full border border-line bg-bg text-lg text-fg active:scale-95">−</button>\\n                  <span aria-label={task.title + " completed"} className="min-w-7 text-center text-base font-semibold tabular-nums text-fg">{value}</span>\\n                  <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid size-10 place-items-center rounded-full border border-line bg-bg text-lg text-fg active:scale-95">+</button>\\n                  <span className="text-xs text-muted">/{task.target ?? 100}</span>\\n                </div>`;
-tasks = tasks.slice(0, wrapperStart) + numericReplacement + tasks.slice(wrapperEnd + 6);
+const trackerEnd = tasks.indexOf('export function DailyTaskSettings');
+const tracker = tasks.slice(0, trackerEnd);
+const numericInput = tracker.indexOf('type="number"');
+if (numericInput < 0) throw new Error('numeric task input anchor not found in daily tracker');
+const numericOpen = tracker.lastIndexOf('<input', numericInput);
+const numericClose = tracker.indexOf('/>', numericInput);
+if (numericOpen < 0 || numericClose < 0) throw new Error('numeric task input boundaries not found');
+const numericReplacement = `<button type="button" aria-label={"Decrease " + task.title} onClick={() => adjust(task.id, -1)} className="grid size-10 place-items-center rounded-full border border-line bg-bg text-lg text-fg active:scale-95">−</button>\\n                  <span aria-label={task.title + " completed"} className="min-w-7 text-center text-base font-semibold tabular-nums text-fg">{value}</span>\\n                  <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid size-10 place-items-center rounded-full border border-line bg-bg text-lg text-fg active:scale-95">+</button>`;
+tasks = tasks.slice(0, numericOpen) + numericReplacement + tasks.slice(numericClose + 2);
 write('src/components/meridian/tasks.tsx',tasks);
 let study=read('src/components/meridian/study.tsx');
 study=once(study,'<div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden py-1">','<div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden py-1">','compact study spacing');
