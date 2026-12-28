@@ -21,6 +21,8 @@ public class MeridianWidgetPlugin extends Plugin {
       .putInt("total", call.getInt("total", 0))
       .putString("style", call.getString("style", "message"))
       .apply();
+    getContext().getSharedPreferences("meridian_days", Context.MODE_PRIVATE).edit().putString("upcoming", call.getString("upcoming", "{}")).apply();
+    MeridianDayReceiver.schedule(getContext());
     MeridianWidgetProvider.refreshAll(getContext());
     call.resolve(new JSObject());
   }

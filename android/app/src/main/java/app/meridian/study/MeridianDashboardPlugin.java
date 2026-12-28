@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.widget.RemoteViews;
 import com.getcapacitor.JSObject;
+import org.json.JSONObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -22,15 +23,18 @@ public class MeridianDashboardPlugin extends Plugin {
 
   @PluginMethod
   public void update(PluginCall call) {
-    Context context = getContext();
+    getContext().getSharedPreferences("meridian_days", Context.MODE_PRIVATE).edit().putString("dash", call.getData().toString()).apply();
+    post(getContext(), call.getData());
+    call.resolve(new JSObject());
+  }
+
+  static void post(Context context, JSONObject d) {
     NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-    if (!call.getBoolean("enabled", true)) {
+    if (!d.optBoolean("enabled", true)) {
       manager.cancel(NOTIFICATION_ID);
-      call.resolve(new JSObject());
       return;
     }
     if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-      call.reject("Notification permission is not granted");
       return;
     }
     if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
@@ -41,14 +45,14 @@ public class MeridianDashboardPlugin extends Plugin {
       manager.createNotificationChannel(channel);
     }
 
-    String message = call.getString("message", "Choose the next useful step.");
-    String category = call.getString("category", "A thought to carry");
-    String tasks = call.getString("tasks", "No daily tasks enabled yet.");
-    int done = Math.max(0, call.getInt("done", 0));
-    int total = Math.max(0, call.getInt("total", 0));
-    String hours = call.getString("hours", "0 h studied today");
-    String theme = call.getString("theme", "dark");
-    boolean fullPreview = call.getBoolean("fullPreview", true);
+    String message = d.optString("message", "Choose the next useful step.");
+    String category = d.optString("category", "A thought to carry");
+    String tasks = d.optString("tasks", "No daily tasks enabled yet.");
+    int done = Math.max(0, d.optInt("done", 0));
+    int total = Math.max(0, d.optInt("total", 0));
+    String hours = d.optString("hours", "0 h studied today");
+    String theme = d.optString("theme", "dark");
+    boolean fullPreview = d.optBoolean("fullPreview", true);
     int progress = total == 0 ? 0 : Math.min(100, Math.round(done * 100f / total));
     String status = total == 0 ? "No tasks enabled" : done + " of " + total + " tasks complete";
 
@@ -97,9 +101,9 @@ public class MeridianDashboardPlugin extends Plugin {
     if (content != null) builder.setContentIntent(content);
     try {
       manager.notify(NOTIFICATION_ID, builder.build());
-      call.resolve(new JSObject());
+      
     } catch (SecurityException error) {
-      call.reject("Android notification permission is not granted", error);
+      
     }
   }
 }

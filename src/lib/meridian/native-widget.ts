@@ -1,13 +1,26 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { localDate } from "./dates";
+import { goalPace } from "./goal";
+import { addDays, localDate } from "./dates";
 import { CATEGORY_LABEL, pickMessage } from "./engine";
 import { pickContext, useMeridian, type Data } from "./store";
 import { widgetRows, widgetTaskLines } from "./widget-rows";
 
 type WidgetPlugin = {
-  update(options: { message: string; category: string; tasks: string; done: number; total: number; style: "message" | "tasks" }): Promise<void>;
+  update(options: { message: string; category: string; tasks: string; done: number; total: number; style: "message" | "tasks"; upcoming: string }): Promise<void>;
 };
 const Widget = registerPlugin<WidgetPlugin>("MeridianWidget");
+
+/** Task lines for the coming two weeks, so Android can change days without the app. */
+function upcomingDays(state: Data, today: string) {
+  return Object.fromEntries(Array.from({ length: 15 }, (_, i) => {
+    const date = addDays(today, i);
+    const tasks = state.dailyTasks.map((task) => task.goal && task.type === "numeric"
+      ? { ...task, target: Math.max(1, goalPace(task.goal, task.id, state.taskProgressByDate, date).target) }
+      : task);
+    const rows = widgetRows(tasks, state.taskProgressByDate?.[date] ?? {});
+    return [date, { made: today, tasks: widgetTaskLines(rows) || "No tasks enabled for today.", total: rows.length }];
+  }));
+}
 
 export async function syncMeridianWidget(state: Data = useMeridian.getState()): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
@@ -24,6 +37,7 @@ export async function syncMeridianWidget(state: Data = useMeridian.getState()): 
       done: rows.filter((row) => row.done).length,
       total: rows.length,
       style: state.widgetStyle ?? "message",
+      upcoming: JSON.stringify(upcomingDays(state, localDate(now))),
     });
   } catch { /* Widget refresh is best-effort; app data remains safe. */ }
 }
