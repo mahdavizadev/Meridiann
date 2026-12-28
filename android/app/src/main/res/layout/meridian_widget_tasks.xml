@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <View android:layout_width="7dp" android:layout_height="7dp" android:background="@drawable/meridian_widget_dot"/>
+        <ImageView android:layout_width="7dp" android:layout_height="7dp" android:background="@drawable/meridian_widget_dot"/>
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginStart="8dp" android:text="MERIDIAN"
             android:textColor="#E7ECEB" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.16"/>
@@ -62,7 +62,7 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp" android:orientation="horizontal"
         android:padding="13dp" android:background="@drawable/meridian_widget_hero">
-        <View android:layout_width="3dp" android:layout_height="match_parent" android:background="#A8CDB7"/>
+        <ImageView android:layout_width="3dp" android:layout_height="match_parent" android:background="#A8CDB7"/>
         <TextView android:id="@+id/widget_message" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginStart="10dp"
             android:text="Small steps. Honest effort. Keep going."
