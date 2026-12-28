@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp" android:background="@drawable/meridian_widget_bg">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:textSize="20sp" android:textColor="#FFFFFF" android:text="Today" android:fontFamily="sans-serif-medium" android:layout_weight="1"/>
+    <TextView android:id="@+id/widget_progress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:textColor="#8FE3CF" android:fontFamily="sans-serif-medium"/>
+  </LinearLayout>
+  <ProgressBar android:id="@+id/widget_progress_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="10dp" android:max="100" android:progressTint="#5FD4BC" android:progressBackgroundTint="#2A3136"/>
+  <TextView android:id="@+id/widget_tasks" android:layout_width="match_parent" android:layout_height="0dp" android:textSize="15sp" android:textColor="#E8EEF0" android:layout_marginTop="14dp" android:layout_weight="1" android:lineSpacingExtra="9dp" android:ellipsize="end" android:maxLines="12"/>
+  <TextView android:id="@+id/widget_category" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="10sp" android:textColor="#6F8580" android:layout_marginTop="10dp" android:letterSpacing="0.12" android:maxLines="1"/>
+  <TextView android:id="@+id/widget_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="#C9D4D2" android:layout_marginTop="4dp" android:maxLines="3" android:ellipsize="end"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:textColor="#5FD4BC" android:layout_marginTop="10dp" android:gravity="end" android:text="Tap to log ›"/>
+</LinearLayout>

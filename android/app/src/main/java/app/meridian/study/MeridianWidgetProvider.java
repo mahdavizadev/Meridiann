@@ -12,6 +12,8 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
+import android.text.style.TypefaceSpan;
+import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 public class MeridianWidgetProvider extends AppWidgetProvider {
@@ -47,16 +49,27 @@ public class MeridianWidgetProvider extends AppWidgetProvider {
     return out;
   }
 
+  private static CharSequence inFont(CharSequence text, SharedPreferences p) {
+    SpannableStringBuilder out = new SpannableStringBuilder(text);
+    out.setSpan(new TypefaceSpan(p.getString("font", "sans-serif")), 0, out.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+    return out;
+  }
+
   private static void updateOne(Context c, AppWidgetManager m, int id) {
     SharedPreferences p = c.getSharedPreferences("meridian_widget", Context.MODE_PRIVATE);
-    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.meridian_widget_message);
+    RemoteViews v = new RemoteViews(c.getPackageName(), "tasks".equals(p.getString("style", "message")) ? R.layout.meridian_widget_tasks : R.layout.meridian_widget_message);
     int done = p.getInt("done", 0);
     int total = p.getInt("total", 0);
-    v.setTextViewText(R.id.widget_message, p.getString("message", "Make today count."));
+    v.setTextViewText(R.id.widget_message, inFont(p.getString("message", "Make today count."), p));
       v.setTextViewText(R.id.widget_category, p.getString("category", "A THOUGHT TO CARRY"));
     v.setTextViewText(R.id.widget_progress, total == 0 ? "No tasks today" : done + " of " + total + " done");
     v.setProgressBar(R.id.widget_progress_bar, 100, total == 0 ? 0 : Math.min(100, Math.round(done * 100f / total)), false);
-    v.setTextViewText(R.id.widget_tasks, styleTasks(p.getString("tasks", "No tasks enabled for today.")));
+    v.setTextViewText(R.id.widget_tasks, inFont(styleTasks(p.getString("tasks", "No tasks enabled for today.")), p));
+    String size = p.getString("size", "large");
+    float scale = "small".equals(size) ? 0.85f : "medium".equals(size) ? 1f : "huge".equals(size) ? 1.4f : 1.18f;
+    boolean tasks = "tasks".equals(p.getString("style", "message"));
+    v.setTextViewTextSize(R.id.widget_message, TypedValue.COMPLEX_UNIT_SP, (tasks ? 15 : 24) * scale);
+    v.setTextViewTextSize(R.id.widget_tasks, TypedValue.COMPLEX_UNIT_SP, (tasks ? 19 : 15) * scale);
     Intent launch = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("meridian://log"), c, MainActivity.class);
     if (launch != null) {
       PendingIntent pi = PendingIntent.getActivity(c, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

@@ -75,6 +75,8 @@ export interface Data {
   tone: number;
   noNonsense: boolean;
   widgetStyle: "message" | "tasks";
+  widgetFont: "serif" | "sans-serif" | "sans-serif-condensed" | "monospace";
+  widgetSize: "small" | "medium" | "large" | "huge";
   streakEnabled: boolean;
   showFocus: boolean;
   showLog: boolean;
@@ -122,6 +124,8 @@ const initial: Data = {
   tone: 40,
   noNonsense: false,
   widgetStyle: "message",
+  widgetFont: "sans-serif",
+  widgetSize: "large",
   streakEnabled: false,
   showFocus: false,
   showLog: false,

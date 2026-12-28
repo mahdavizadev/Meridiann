@@ -20,6 +20,8 @@ public class MeridianWidgetPlugin extends Plugin {
       .putInt("done", call.getInt("done", 0))
       .putInt("total", call.getInt("total", 0))
       .putString("style", call.getString("style", "message"))
+      .putString("font", call.getString("font", "sans-serif"))
+      .putString("size", call.getString("size", "large"))
       .apply();
     getContext().getSharedPreferences("meridian_days", Context.MODE_PRIVATE).edit().putString("upcoming", call.getString("upcoming", "{}")).apply();
     MeridianDayReceiver.schedule(getContext());

@@ -24,6 +24,9 @@ export function Plan() {
   const taskProgressByDate = useMeridian((s) => s.taskProgressByDate);
   const morningNotificationEnabled = useMeridian((s) => s.morningNotificationEnabled);
   const morningNotificationTime = useMeridian((s) => s.morningNotificationTime);
+  const widgetStyle = useMeridian((s) => s.widgetStyle);
+  const widgetFont = useMeridian((s) => s.widgetFont);
+  const widgetSize = useMeridian((s) => s.widgetSize);
   const dashboardNotificationEnabled = useMeridian((s) => s.dashboardNotificationEnabled);
   const dashboardNotificationFull = useMeridian((s) => s.dashboardNotificationFull);
   const perDay = useMeridian((s) => s.perDay);
@@ -173,6 +176,13 @@ export function Plan() {
       </Section>
 
       <DailyTaskSettings />
+      <Section title="Home-screen widget" collapsible defaultOpen>
+        <Segmented label="Widget emphasis" value={widgetStyle} onChange={(value) => patch({ widgetStyle: value })} options={[{ id: "message", label: "Message first" }, { id: "tasks", label: "Tasks first" }]} />
+        <p className="text-sm text-muted">Font</p>
+        <Segmented label="Widget font" value={widgetFont} onChange={(value) => patch({ widgetFont: value })} options={[{ id: "sans-serif", label: "Clean" }, { id: "serif", label: "Serif" }, { id: "sans-serif-condensed", label: "Condensed" }, { id: "monospace", label: "Mono" }]} />
+        <p className="text-sm text-muted">Text size</p>
+        <Segmented label="Widget text size" value={widgetSize} onChange={(value) => patch({ widgetSize: value })} options={[{ id: "small", label: "Small" }, { id: "medium", label: "Medium" }, { id: "large", label: "Large" }, { id: "huge", label: "Extra large" }]} />
+      </Section>
       <Section title="Tone" collapsible>
         <ToneSlider value={tone} onChange={(value) => patch({ tone: value })} />
         <Toggle

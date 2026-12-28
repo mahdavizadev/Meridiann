@@ -6,7 +6,7 @@ import { pickContext, useMeridian, type Data } from "./store";
 import { widgetRows, widgetTaskLines } from "./widget-rows";
 
 type WidgetPlugin = {
-  update(options: { message: string; category: string; tasks: string; done: number; total: number; style: "message" | "tasks"; upcoming: string }): Promise<void>;
+  update(options: { message: string; category: string; tasks: string; done: number; total: number; style: "message" | "tasks"; font: string; size: string; upcoming: string }): Promise<void>;
 };
 const Widget = registerPlugin<WidgetPlugin>("MeridianWidget");
 
@@ -37,6 +37,8 @@ export async function syncMeridianWidget(state: Data = useMeridian.getState()): 
       done: rows.filter((row) => row.done).length,
       total: rows.length,
       style: state.widgetStyle ?? "message",
+      font: state.widgetFont ?? "sans-serif",
+      size: state.widgetSize ?? "large",
       upcoming: JSON.stringify(upcomingDays(state, localDate(now))),
     });
   } catch { /* Widget refresh is best-effort; app data remains safe. */ }
