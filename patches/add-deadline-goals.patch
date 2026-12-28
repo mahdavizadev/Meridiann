@@ -16,22 +16,37 @@ index 5168356..ab290f7 100644
      let timer = 0;
      let started = false;
 diff --git a/src/components/meridian/tasks.tsx b/src/components/meridian/tasks.tsx
-index 7b406b6..b662b73 100644
+index 7b406b6..ec2ba03 100644
 --- a/src/components/meridian/tasks.tsx
 +++ b/src/components/meridian/tasks.tsx
 @@ -1,5 +1,7 @@
 -import { useMemo, useState } from "react";
-+import { useEffect, useMemo, useState } from "react";
++import { useEffect, useMemo, useState, type InputHTMLAttributes } from "react";
  import { useMeridian, type DailyTask } from "@/lib/meridian/store";
 +import { goalPace } from "@/lib/meridian/goal";
 +import { localDate } from "@/lib/meridian/dates";
  import { Button, Field, Section } from "./ui";
  
  const STARTER_TASKS = [
-@@ -11,6 +13,24 @@ const STARTER_TASKS = [
+@@ -11,6 +13,39 @@ const STARTER_TASKS = [
    { id: "rapid-review", title: "Rapid Review" },
  ];
  
++/** Can be emptied while typing; saves each valid number and restores the last one if left empty. */
++function NumberInput({ value, min, max, onSave, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "min" | "max"> & { value: number; min: number; max: number; onSave: (n: number) => void }) {
++  const [draft, setDraft] = useState<string | null>(null);
++  return (
++    <input {...props} type="text" inputMode="numeric" value={draft ?? String(value)}
++      onFocus={(event) => { setDraft(String(value)); const el = event.target; window.setTimeout(() => el.select(), 0); }}
++      onChange={(event) => {
++        const digits = event.target.value.replace(/[۰-۹٠-٩]/g, (c) => String(c.charCodeAt(0) & 15)).replace(/\D/g, "");
++        setDraft(digits);
++        if (digits !== "" && Number(digits) >= min) onSave(Math.min(Number(digits), max));
++      }}
++      onBlur={() => setDraft(null)} />
++  );
++}
++
 +function GoalLine({ task, date }: { task: DailyTask; date: string }) {
 +  const progress = useMeridian((s) => s.taskProgressByDate);
 +  if (!task.goal) return null;
@@ -53,7 +68,7 @@ index 7b406b6..b662b73 100644
  export function DailyTaskTracker({ date }: { date: string }) {
    const tasks = useMeridian((s) => s.dailyTasks);
    const progressByDate = useMeridian((s) => s.taskProgressByDate);
-@@ -51,12 +71,18 @@ export function DailyTaskTracker({ date }: { date: string }) {
+@@ -51,12 +86,18 @@ export function DailyTaskTracker({ date }: { date: string }) {
            const value = progress[task.id] ?? 0;
            const complete = task.type === "checkbox" ? value >= 1 : value >= (task.target ?? 100);
            return (
@@ -74,27 +89,31 @@ index 7b406b6..b662b73 100644
                </div>
                {task.type === "checkbox" ? (
                  <input
-@@ -67,8 +93,8 @@ export function DailyTaskTracker({ date }: { date: string }) {
+@@ -67,19 +108,10 @@ export function DailyTaskTracker({ date }: { date: string }) {
                    onChange={(event) => update(task.id, event.target.checked ? 1 : 0)}
                  />
                ) : (
 -                <div className="flex items-center gap-2">
 -                  <button type="button" aria-label={"Decrease " + task.title} onClick={() => adjust(task.id, -1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-elev text-lg text-fg active:scale-95">−</button>
+-                  <input
+-                    type="number"
+-                    inputMode="numeric"
+-                    min="0"
+-                    max="1000000"
+-                    aria-label={task.title + " completed count; tap to enter a number"}
+-                    value={String(value)}
+-                    onChange={(event) => update(task.id, Math.max(0, Math.min(1000000, Math.floor(Number(event.target.value) || 0))))}
+-                    className="h-9 w-[4.25rem] rounded-lg border border-line bg-bg px-1 text-center text-sm font-semibold tabular-nums text-fg"
+-                  />
+-                  <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-elev text-lg text-fg active:scale-95">+</button>
 +                <div className="flex w-full items-center justify-between gap-2">
 +                  <button type="button" aria-label={"Decrease " + task.title} onClick={() => adjust(task.id, -1)} className="grid h-11 flex-1 place-items-center rounded-full border border-line bg-elev text-xl text-fg active:scale-95">−</button>
-                   <input
-                     type="number"
-                     inputMode="numeric"
-@@ -79,7 +105,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
-                     onChange={(event) => update(task.id, Math.max(0, Math.min(1000000, Math.floor(Number(event.target.value) || 0))))}
-                     className="h-9 w-[4.25rem] rounded-lg border border-line bg-bg px-1 text-center text-sm font-semibold tabular-nums text-fg"
-                   />
--                  <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-elev text-lg text-fg active:scale-95">+</button>
++                  <NumberInput min={0} max={1000000} value={value} onSave={(n) => update(task.id, n)} aria-label={task.title + " completed count"} className="h-9 w-[4.25rem] rounded-lg border border-line bg-bg px-1 text-center text-sm font-semibold tabular-nums text-fg" />
 +                  <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid h-11 flex-1 place-items-center rounded-full border border-line bg-elev text-xl text-fg active:scale-95">+</button>
                    <span className="text-xs text-muted">/{task.target ?? 100}</span>
                  </div>
                )}
-@@ -91,6 +117,29 @@ export function DailyTaskTracker({ date }: { date: string }) {
+@@ -91,6 +123,29 @@ export function DailyTaskTracker({ date }: { date: string }) {
    );
  }
  
@@ -124,16 +143,16 @@ index 7b406b6..b662b73 100644
  export function DailyTaskSettings() {
    const tasks = useMeridian((s) => s.dailyTasks);
    const patch = useMeridian((s) => s.patch);
-@@ -160,7 +209,7 @@ export function DailyTaskSettings() {
+@@ -160,7 +215,7 @@ export function DailyTaskSettings() {
                  </label>
                  {task.type === "numeric" ? (
                    <>
 -                    <Field label="Daily target" type="number" min="1" value={String(task.target ?? 100)} onChange={(event) => update(task.id, { target: Math.max(1, Math.floor(Number(event.target.value) || 1)) })} />
-+                    <Field label={task.goal ? "Daily target (automatic)" : "Daily target"} disabled={Boolean(task.goal)} type="number" min="1" key={task.target} defaultValue={String(task.target ?? 100)} onBlur={(event) => { const n = Math.floor(Number(event.target.value)); if (n >= 1) update(task.id, { target: n }); else event.target.value = String(task.target ?? 100); }} />
++                    <label className="flex flex-col gap-2"><span className="text-sm text-muted">{task.goal ? "Daily target (automatic)" : "Daily target"}</span><NumberInput min={1} max={1000000} value={task.target ?? 100} onSave={(n) => update(task.id, { target: n })} disabled={Boolean(task.goal)} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
                      <label className="flex flex-col gap-1 text-xs text-muted">Quick increment
                        <select value={String(task.step ?? ((task.target ?? 100) >= 100 ? 10 : 1))} onChange={(event) => update(task.id, { step: Math.max(1, Number(event.target.value) || 1) })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
                          <option value="1">+1 · Fine</option>
-@@ -171,6 +220,28 @@ export function DailyTaskSettings() {
+@@ -171,6 +226,28 @@ export function DailyTaskSettings() {
                          <option value="100">+100 · Bulk</option>
                        </select>
                      </label>
@@ -144,7 +163,7 @@ index 7b406b6..b662b73 100644
 +                    {task.goal ? (
 +                      <>
 +                        {(["total", "days"] as const).map((key) => (
-+                          <Field key={`${key}-${task.goal![key]}`} label={key === "total" ? "Total pages / items" : "Number of days"} type="number" min="1" defaultValue={String(task.goal![key])} onBlur={(event) => { const n = Math.floor(Number(event.target.value)); if (n >= 1) update(task.id, { goal: { ...task.goal!, [key]: Math.min(n, key === "days" ? 3650 : 1000000) } }); else event.target.value = String(task.goal![key]); }} />
++                          <label key={key} className="flex flex-col gap-2"><span className="text-sm text-muted">{key === "total" ? "Total pages / items" : "Number of days"}</span><NumberInput min={1} max={key === "days" ? 3650 : 1000000} value={task.goal![key]} onSave={(n) => update(task.id, { goal: { ...task.goal!, [key]: n } })} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
 +                        ))}
 +                        <div className="col-span-2 text-xs text-muted">
 +                          <p className="mb-1">Rest days</p>
