@@ -20,7 +20,6 @@ export function Plan() {
   const tone = useMeridian((s) => s.tone);
   const noNonsense = useMeridian((s) => s.noNonsense);
   const streakEnabled = useMeridian((s) => s.streakEnabled);
-  const widgetStyle = useMeridian((s) => s.widgetStyle);
   const dailyTasks = useMeridian((s) => s.dailyTasks);
   const taskProgressByDate = useMeridian((s) => s.taskProgressByDate);
   const morningNotificationEnabled = useMeridian((s) => s.morningNotificationEnabled);
@@ -174,26 +173,6 @@ export function Plan() {
       </Section>
 
       <DailyTaskSettings />
-      <Section title="Home-screen widget" collapsible>
-        <p className="text-sm text-muted">Choose the layout Meridian sends to your Android home-screen widget. The widget shows today’s enabled tasks. Resize it as large as you like; the message grows to fill the space.</p>
-        <Segmented label="Widget layout" value={widgetStyle} onChange={(value) => patch({ widgetStyle: value })} options={[{ id: "message", label: "Message first" }, { id: "tasks", label: "Tasks first" }]} />
-        <div className="rounded-2xl border border-line bg-elev p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">MERIDIAN · TODAY</p>
-          {widgetStyle === "message" ? <p className="mt-3 font-serif text-3xl leading-snug">Make today count.</p> : <p className="mt-3 text-lg font-semibold">Today’s progress</p>}
-          {(() => { const rows = widgetRows(dailyTasks, taskProgressByDate[localDate(new Date())] ?? {}); return (<>
-            <p className="mt-3 text-xs text-muted">{rows.filter((row) => row.done).length} of {rows.length} done</p>
-            <div className="mt-2 flex flex-col gap-1.5">
-              {rows.length ? rows.map((row) => <p key={row.id} className={row.done ? "text-sm text-muted line-through" : "text-sm text-muted"}>{row.done ? "✓" : row.partial ? "◐" : "○"}  {row.title}{row.detail ? "  ·  " + row.detail : ""}</p>) : <p className="text-sm text-muted">Enable daily tasks above to populate the widget.</p>}
-            </div>
-          </>); })()}
-          {widgetStyle === "tasks" ? <p className="mt-3 border-t border-line pt-3 font-serif text-base">A little progress, repeated daily, becomes a great deal.</p> : null}
-        </div>
-        <p className="text-xs text-muted">After installing the update, add “Meridian Daily” from your Android home-screen widget picker, then stretch it to fill the page.</p>
-      </Section>
-
-
-
-
       <Section title="Tone" collapsible>
         <ToneSlider value={tone} onChange={(value) => patch({ tone: value })} />
         <Toggle

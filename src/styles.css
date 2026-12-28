@@ -23,7 +23,7 @@
   --color-accent-ink: var(--accent-ink);
   --color-warn: var(--warn);
   --radius-control: 0.75rem;
-  --radius-card: 1.75rem;
+  --radius-card: 1.25rem;
 }
 
 :root {

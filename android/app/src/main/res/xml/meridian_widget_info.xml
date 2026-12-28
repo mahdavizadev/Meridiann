@@ -6,6 +6,7 @@
     android:minHeight="210dp"
     android:minResizeWidth="180dp"
     android:minResizeHeight="140dp"
+    android:previewLayout="@layout/meridian_widget_message"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/meridian_widget_message"
     android:resizeMode="horizontal|vertical"

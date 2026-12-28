@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { localDate } from "@/lib/meridian/dates";
 import { useMeridian } from "@/lib/meridian/store";
 import { Button, Field } from "./ui";
-import { DailyTaskTracker } from "./tasks";
+import { DailyTaskSettings, DailyTaskTracker } from "./tasks";
 
 export function Study() {
   const [now, setNow] = useState(() => new Date());
@@ -12,6 +12,7 @@ export function Study() {
   const patch = useMeridian((s) => s.patch);
   const saveLog = useMeridian((s) => s.saveLog);
   const today = localDate(now);
+  const [editing, setEditing] = useState(false);
   const existing = logs.find((item) => item.date === today);
   const [hours, setHours] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -67,11 +68,11 @@ export function Study() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden py-1">
-      <header className="shrink-0">
-        <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Today · {today}</p>
-        <h1 className="mt-1 font-serif text-3xl tracking-tight">Study</h1>
-      </header>
+    <div className="flex flex-col gap-2">
+      <div id="tasks" className="flex scroll-mt-2 justify-end">
+        <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)} className="h-10 rounded-full border border-line px-4 text-sm text-fg">{editing ? "Done" : "Edit tasks"}</button>
+      </div>
+      {editing ? <DailyTaskSettings defaultOpen /> : null}
       <DailyTaskTracker date={today} />
       <section className="shrink-0 rounded-card border border-line bg-elev p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -49,18 +49,15 @@ public class MeridianWidgetProvider extends AppWidgetProvider {
 
   private static void updateOne(Context c, AppWidgetManager m, int id) {
     SharedPreferences p = c.getSharedPreferences("meridian_widget", Context.MODE_PRIVATE);
-    boolean tasksFirst = "tasks".equals(p.getString("style", "message"));
-    RemoteViews v = new RemoteViews(c.getPackageName(), tasksFirst ? R.layout.meridian_widget_tasks : R.layout.meridian_widget_message);
+    RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.meridian_widget_message);
     int done = p.getInt("done", 0);
     int total = p.getInt("total", 0);
     v.setTextViewText(R.id.widget_message, p.getString("message", "Make today count."));
-    if (!tasksFirst) {
       v.setTextViewText(R.id.widget_category, p.getString("category", "A THOUGHT TO CARRY"));
-    }
     v.setTextViewText(R.id.widget_progress, total == 0 ? "No tasks today" : done + " of " + total + " done");
     v.setProgressBar(R.id.widget_progress_bar, 100, total == 0 ? 0 : Math.min(100, Math.round(done * 100f / total)), false);
     v.setTextViewText(R.id.widget_tasks, styleTasks(p.getString("tasks", "No tasks enabled for today.")));
-    Intent launch = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+    Intent launch = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("meridian://log"), c, MainActivity.class);
     if (launch != null) {
       PendingIntent pi = PendingIntent.getActivity(c, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
       v.setOnClickPendingIntent(R.id.widget_root, pi);

@@ -82,7 +82,7 @@ public class MeridianDashboardPlugin extends Plugin {
     expanded.setTextColor(R.id.dashboard_hours, accent);
     expanded.setTextColor(R.id.dashboard_category, accent);
 
-    Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+    Intent launch = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("meridian://log"), context, MainActivity.class);
     PendingIntent content = launch == null ? null : PendingIntent.getActivity(context, NOTIFICATION_ID, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     Notification.Builder builder = Build.VERSION.SDK_INT >= 26
       ? new Notification.Builder(context, CHANNEL)

@@ -147,7 +147,7 @@ export function useGoalPacing() {
   }, [tasks, progress, today, patch]);
 }
 
-export function DailyTaskSettings() {
+export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
   const tasks = useMeridian((s) => s.dailyTasks);
   const patch = useMeridian((s) => s.patch);
   const [title, setTitle] = useState("");
@@ -176,7 +176,7 @@ export function DailyTaskSettings() {
   }
 
   return (
-    <Section title="Study tasks" collapsible>
+    <Section title="Study tasks" collapsible defaultOpen={defaultOpen}>
       <p className="text-sm text-muted">Enable only what you actually plan to study. Each task can be a simple checkbox or a measurable daily target.</p>
       <div className="grid grid-cols-2 gap-2">
         {STARTER_TASKS.map((starter) => {

@@ -1,21 +1,19 @@
 import { useGoalPacing } from "./tasks";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { AlignLeft, BarChart3, BookOpen, Home, SlidersHorizontal } from "lucide-react";
+import { AlignLeft, BarChart3, Home, SlidersHorizontal } from "lucide-react";
 import { useMeridian } from "@/lib/meridian/store";
 import { syncMeridianWidget } from "@/lib/meridian/native-widget";
 import { syncMeridianDashboardNotification } from "@/lib/meridian/native-dashboard-notification";
 import { Lines } from "./lines";
 import { Plan } from "./plan";
 import { Today } from "./today";
-import { Study } from "./study";
 import { Diagrams } from "./diagrams";
 import { cn } from "./ui";
 
-type View = "today" | "study" | "diagrams" | "lines" | "plan";
+type View = "today" | "diagrams" | "lines" | "plan";
 
 const NAV: { id: View; label: string; icon: typeof Home }[] = [
-  { id: "today", label: "Home", icon: Home },
-  { id: "study", label: "Study", icon: BookOpen },
+  { id: "today", label: "Today", icon: Home },
   { id: "diagrams", label: "Diagrams", icon: BarChart3 },
   { id: "lines", label: "Lines", icon: AlignLeft },
   { id: "plan", label: "Plan", icon: SlidersHorizontal },
@@ -143,20 +141,37 @@ export function MeridianApp() {
     return () => remove();
   }, []);
 
+  // Widget and notification taps open straight at today's tasks.
+  useEffect(() => {
+    let remove = () => {};
+    void import("@capacitor/core").then(async ({ Capacitor }) => {
+      if (!Capacitor.isNativePlatform()) return;
+      const { App } = await import("@capacitor/app");
+      const open = (url?: string) => {
+        if (!url?.startsWith("meridian://log")) return;
+        setView("today");
+        window.setTimeout(() => document.getElementById("tasks")?.scrollIntoView({ behavior: "smooth" }), 350);
+      };
+      const handle = await App.addListener("appUrlOpen", (event) => open(event.url));
+      remove = () => { void handle.remove(); };
+      open((await App.getLaunchUrl())?.url);
+    });
+    return () => remove();
+  }, []);
+
   return (
     <div className="safe-top mx-auto flex h-dvh w-full max-w-lg flex-col overflow-hidden px-5">
       <header className="mb-3 shrink-0">
         <p className="font-serif text-lg tracking-tight">Meridian</p>
       </header>
-      <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={view === "today" || view === "study" ? "min-h-0 flex-1 overflow-hidden pb-20" : "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-32"}>
+      <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={view === "today" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-24" : "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-32"}>
         {view === "today" ? <Today /> : null}
-        {view === "study" ? <Study /> : null}
         {view === "diagrams" ? <Diagrams /> : null}
         {view === "lines" ? <Lines /> : null}
         {view === "plan" ? <Plan /> : null}
       </main>
       <nav className="nav-safe fixed inset-x-0 bottom-0 border-t border-line bg-bg" aria-label="Primary">
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg grid-cols-4">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = view === item.id;
