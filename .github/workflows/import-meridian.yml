@@ -1,31 +1,7 @@
 name: Build Meridian Android APK
 on:
   push:
-    branches: [main, "feature/meridian-home-apk-build", "feature/meridian-study-widget-cleanup-2026-12-21"]
-    paths:
-      - "Meridian-source.zip"
-      - ".github/workflows/import-meridian.yml"
-      - "patches/meridian-home.patch"
-      - "patches/apply-meridian-refresh.mjs"
-      - "PROGRESS.md"
-      - "data/meridian-message-bank.jsonl"
-      - "patches/apply-message-bank.mjs"
-      - "patches/meridian-study-dashboard.patch.gz.b64"
-      - "patches/meridian-study-supplement.patch.gz.b64"
-      - "patches/apply-residency-home.mjs"
-      - "patches/apply-meridian-widget.gz.b64"
-      - "patches/redesign-meridian-widget.mjs"
-      - "patches/fix-widget-host-compat.mjs"
-      - "patches/redesign-meridian-widget-v2.mjs"
-      - "patches/meridian-ui-cleanup.patch.gz.b64"
-      - "src/components/meridian/diagrams.tsx"
-      - "patches/fix-meridian-study-settings.mjs"
-      - "patches/fix-meridian-study-rows-hours.mjs"
-      - "patches/add-smart-task-progress.mjs"
-      - "patches/add-meridian-dashboard-notification.mjs"
-      - "patches/add-meridian-themes.mjs"
-      - "patches/refine-meridian-collapsed-notification.mjs"
-      - "patches/add-deadline-goals.patch"
+    branches: [main, clean-source]
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,119 +14,6 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
-      - name: Extract the committed Meridian source
-        run: |
-          test -f Meridian-source.zip
-          unzip -qo Meridian-source.zip -d .
-          test -f package.json
-          test -f package-lock.json
-          test -f android/app/build.gradle
-      - name: Preserve source for message-bank audit
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-source-audit
-          path: |
-            src/lib/meridian/
-            src/components/meridian/
-            package.json
-          if-no-files-found: error
-          retention-days: 3
-      - name: Validate Meridian refresh script
-        run: node --check patches/apply-meridian-refresh.mjs
-      - name: Apply Meridian home and notification changes
-        run: node patches/apply-meridian-refresh.mjs
-      - name: Install refreshed motivational message bank
-        run: node patches/apply-message-bank.mjs
-      - name: Apply study dashboard and configurable task tracking
-        run: base64 -d patches/meridian-study-dashboard.patch.gz.b64 | gunzip -c | git apply
-      - name: Apply task-history preservation and message-stability safeguards
-        run: base64 -d patches/meridian-study-supplement.patch.gz.b64 | gunzip -c | git apply
-      - name: Apply Residency defaults and fixed-height home screen
-        run: node patches/apply-residency-home.mjs
-      - name: Add Meridian Daily Android widget
-        shell: bash
-        run: |
-          base64 -d patches/apply-meridian-widget.gz.b64 | gunzip -c > patches/apply-meridian-widget.mjs
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("patches/apply-meridian-widget.mjs")
-          lines = p.read_text().splitlines()
-          for i, line in enumerate(lines):
-              if line.startswith("const namespace="):
-                  lines[i] = r'''const namespace=gradle.match(/namespace\s*(?:=\s*)?["']([^"']+)["']/)?.[1] || gradle.match(/applicationId\s*(?:=\s*)?["']([^"']+)["']/)?.[1];'''
-              elif line.startswith("const javaRoot="):
-                  lines[i] = r'''const javaRoot='android/app/src/main/java/'+namespace.replace(/\./g,'/');'''
-              if '.join("\\n");' in line:
-                  lines[i] = line.replace('.join("\\n");', '.join("\\\\n");')
-          s = "\n".join(lines) + "\n"
-          start = s.index("if(mainPath.endsWith('.java')){")
-          end = s.index("write(mainPath,main);", start)
-          block = """if(mainPath.endsWith('.java')){
-            if(!main.includes('registerPlugin(MeridianWidgetPlugin.class)')){
-              const methodAt = main.indexOf('void onCreate(');
-              const openAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf('{', main.indexOf('extends BridgeActivity'));
-              if(openAt < 0) throw new Error('Could not find MainActivity.java insertion point');
-              const body = methodAt >= 0 ? '\\n        registerPlugin(MeridianWidgetPlugin.class);' : '\\n    @Override public void onCreate(android.os.Bundle savedInstanceState) {\\n        registerPlugin(MeridianWidgetPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }';
-              main = main.slice(0, openAt + 1) + body + main.slice(openAt + 1);
-              main = main.replace('package '+namespace+';', 'package '+namespace+';\\n\\nimport '+namespace+'.MeridianWidgetPlugin;');
-            }
-          } else if(!main.includes('registerPlugin(MeridianWidgetPlugin::class.java)')){
-            const methodAt = main.indexOf('override fun onCreate(');
-            const classAt = main.indexOf('class MainActivity');
-            const closeAt = methodAt >= 0 ? main.indexOf('{', methodAt) : main.indexOf(')', classAt);
-            if(closeAt < 0) throw new Error('Could not find MainActivity.kt insertion point');
-            const body = methodAt >= 0 ? '\\n        registerPlugin(MeridianWidgetPlugin::class.java)' : ' {\\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\\n        registerPlugin(MeridianWidgetPlugin::class.java)\\n        super.onCreate(savedInstanceState)\\n    }\\n';
-            main = main.slice(0, closeAt + 1) + body + main.slice(closeAt + 1);
-            main = main.replace('package '+namespace, 'package '+namespace+'\\n\\nimport '+namespace+'.MeridianWidgetPlugin');
-          }
-          """
-          s = s[:start] + block + s[end:]
-          p.write_text(s)
-          PY
-          node --check patches/apply-meridian-widget.mjs
-          node patches/apply-meridian-widget.mjs
-      - name: Apply polished spacious widget layouts
-        run: node patches/redesign-meridian-widget.mjs
-      - name: Harden Android widget host compatibility
-        run: node patches/fix-widget-host-compat.mjs
-      - name: Apply message-first widget v2 with live task status
-        run: |
-          node --check patches/redesign-meridian-widget-v2.mjs
-          node patches/redesign-meridian-widget-v2.mjs
-      - name: Apply compact Study, diagrams tab, swipe navigation, and settings cleanup
-        run: base64 -d patches/meridian-ui-cleanup.patch.gz.b64 | gunzip -c | git apply
-      - name: Preserve task-history snapshots and stable settings expansion
-        run: node --check patches/fix-meridian-study-settings.mjs && node patches/fix-meridian-study-settings.mjs
-      - name: Apply one-row task layout and organized study-hours entry
-        run: node --check patches/fix-meridian-study-rows-hours.mjs && node patches/fix-meridian-study-rows-hours.mjs
-      - name: Add smart per-task progress entry and configurable increments
-        run: node --check patches/add-smart-task-progress.mjs && node patches/add-smart-task-progress.mjs
-      - name: Add persistent Meridian notification dashboard
-        run: node --check patches/add-meridian-dashboard-notification.mjs && node patches/add-meridian-dashboard-notification.mjs
-      - name: Apply coordinated Meridian themes and fuller notification preview
-        run: node --check patches/add-meridian-themes.mjs && node patches/add-meridian-themes.mjs
-      - name: Refine collapsed notification to a task-and-hours summary
-        run: node --check patches/refine-meridian-collapsed-notification.mjs && node patches/refine-meridian-collapsed-notification.mjs
-      - name: Add deadline-based task pacing
-        run: git apply patches/add-deadline-goals.patch
-      - name: Preserve fully patched source for UI work
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-patched-source
-          path: |
-            src/
-            android/
-            package.json
-            package-lock.json
-            patches/
-          if-no-files-found: error
-          retention-days: 3
-      - name: Preserve widget generator for redesign
-        uses: actions/upload-artifact@v4
-        with:
-          name: Meridian-widget-generator
-          path: patches/apply-meridian-widget.mjs
-          retention-days: 3
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -216,7 +79,7 @@ jobs:
           MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
           MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
           MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
-        run: python3 patches/configure-meridian-signing.py
+        run: python3 scripts/configure-meridian-signing.py
       - name: Build installable debug APK with persistent signature
         run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
       - name: Verify APK signature matches persistent keystore

@@ -1,0 +1,281 @@
+import { useEffect, useMemo, useState, type InputHTMLAttributes } from "react";
+import { useMeridian, type DailyTask } from "@/lib/meridian/store";
+import { goalPace } from "@/lib/meridian/goal";
+import { addDays, formatLong, localDate, parseLocal } from "@/lib/meridian/dates";
+import { Button, Field, Section } from "./ui";
+
+const STARTER_TASKS = [
+  { id: "main-book", title: "Main book" },
+  { id: "anki-main", title: "Anki – Main book" },
+  { id: "anki-compensation", title: "Anki – Compensation" },
+  { id: "anki-due", title: "Anki – Due" },
+  { id: "mcq", title: "MCQ" },
+  { id: "rapid-review", title: "Rapid Review" },
+];
+
+/** Can be emptied while typing; saves each valid number and restores the last one if left empty. */
+function NumberInput({ value, min, max, onSave, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "min" | "max"> & { value: number; min: number; max: number; onSave: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input {...props} type="text" inputMode="numeric" value={draft ?? String(value)}
+      onFocus={(event) => { setDraft(String(value)); const el = event.target; window.setTimeout(() => el.select(), 0); }}
+      onChange={(event) => {
+        const digits = event.target.value.replace(/[۰-۹٠-٩]/g, (c) => String(c.charCodeAt(0) & 15)).replace(/\D/g, "");
+        setDraft(digits);
+        if (digits !== "" && Number(digits) >= min) onSave(Math.min(Number(digits), max));
+      }}
+      onBlur={() => setDraft(null)} />
+  );
+}
+
+function GoalLine({ task, date }: { task: DailyTask; date: string }) {
+  const progress = useMeridian((s) => s.taskProgressByDate);
+  if (!task.goal) return null;
+  const p = goalPace(task.goal, task.id, progress, date);
+  const percent = Math.min(100, Math.round((p.covered / task.goal.total) * 100));
+  return (
+    <div className="mt-1 text-[11px] leading-snug text-muted tabular-nums">
+      <div className="my-1 h-1 overflow-hidden rounded-full bg-line"><div className="h-full bg-accent" style={{ width: `${percent}%` }} /></div>
+      {p.left === 0 ? <p>Goal finished · {task.goal.total} covered</p> : (
+        <>
+          <p><span className="font-semibold text-fg">{p.resting ? "Rest day" : p.status}</span> · {p.covered}/{task.goal.total} · {p.over ? "deadline passed" : `${p.daysLeft} study ${p.daysLeft === 1 ? "day" : "days"} left`}</p>
+          <p>{p.ifStop === null ? `Stop now: ${p.left} still left` : `Stop now: ${p.ifStop} on your next study day`}</p>
+          {p.finish ? <p>At your recent speed: done by {formatLong(p.finish)}</p> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function DailyTaskTracker({ date }: { date: string }) {
+  const tasks = useMeridian((s) => s.dailyTasks);
+  const progressByDate = useMeridian((s) => s.taskProgressByDate);
+  const patch = useMeridian((s) => s.patch);
+  const enabled = tasks.filter((task) => task.enabled);
+  const progress = progressByDate[date] ?? {};
+
+  function update(taskId: string, value: number) {
+    const current = useMeridian.getState().taskProgressByDate;
+    patch({ taskProgressByDate: { ...current, [date]: { ...(current[date] ?? {}), [taskId]: value } } });
+  }
+
+  function adjust(taskId: string, direction: -1 | 1) {
+    const task = tasks.find((item) => item.id === taskId);
+    const step = Math.max(1, Math.floor(task?.step ?? ((task?.target ?? 100) >= 100 ? 10 : 1)));
+    const current = progress[taskId] ?? 0;
+    update(taskId, Math.max(0, Math.min(1000000, current + direction * step)));
+  }
+
+  if (enabled.length === 0) {
+    return (
+      <section className="min-h-0 flex-1 rounded-card border border-line bg-elev p-4">
+        <h2 className="font-serif text-xl">Today’s tasks</h2>
+        <p className="mt-2 text-sm text-muted">Choose the tasks you want to track in Plan.</p>
+      </section>
+    );
+  }
+
+  const doneCount = enabled.filter((task) => task.type === "checkbox" ? (progress[task.id] ?? 0) >= 1 : (progress[task.id] ?? 0) >= (task.target ?? 100)).length;
+  return (
+    <section className="min-h-0 shrink-0 rounded-card border border-line bg-elev p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-serif text-xl">Today’s tasks</h2>
+        <span className="text-sm text-muted tabular-nums">{doneCount}/{enabled.length} complete</span>
+      </div>
+      <div className="mt-2 grid grid-cols-1 content-start">
+        {enabled.map((task) => {
+          const value = progress[task.id] ?? 0;
+          const complete = task.type === "checkbox" ? value >= 1 : value >= (task.target ?? 100);
+          return (
+            <div key={task.id} className="mb-2 flex w-full min-w-0 flex-wrap items-center gap-3 rounded-card border border-line bg-bg p-3 last:mb-0">
+              {task.type === "numeric" ? (
+                <div aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(var(--accent) ${Math.min(100, (value / (task.target ?? 100)) * 100)}%, color-mix(in srgb, currentColor 15%, transparent) 0)` }}>
+                  <span className="grid size-9 place-items-center rounded-full bg-bg text-[10px] tabular-nums text-fg">{Math.min(100, Math.round((value / (task.target ?? 100)) * 100))}%</span>
+                </div>
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <p className={`text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>
+                {task.type === "numeric" ? (
+                  <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100}</p>
+                ) : null}
+                {task.type === "numeric" ? <GoalLine task={task} date={date} /> : null}
+              </div>
+              {task.type === "checkbox" ? (
+                <input
+                  type="checkbox"
+                  aria-label={`Complete ${task.title}`}
+                  className="size-5 shrink-0 accent-[var(--accent)]"
+                  checked={value >= 1}
+                  onChange={(event) => update(task.id, event.target.checked ? 1 : 0)}
+                />
+              ) : (
+                <div className="flex w-full items-center justify-between gap-2">
+                  <button type="button" aria-label={"Decrease " + task.title} onClick={() => adjust(task.id, -1)} className="grid h-11 flex-1 place-items-center rounded-full border border-line bg-elev text-xl text-fg active:scale-95">−</button>
+                  <NumberInput min={0} max={1000000} value={value} onSave={(n) => update(task.id, n)} aria-label={task.title + " completed count"} className="h-9 w-[4.25rem] rounded-lg border border-line bg-bg px-1 text-center text-sm font-semibold tabular-nums text-fg" />
+                  <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid h-11 flex-1 place-items-center rounded-full border border-line bg-elev text-xl text-fg active:scale-95">+</button>
+                  <span className="text-xs text-muted">/{task.target ?? 100}</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Keeps each goal task's target equal to today's pace, so Study, widget and notification agree. */
+export function useGoalPacing() {
+  const tasks = useMeridian((s) => s.dailyTasks);
+  const progress = useMeridian((s) => s.taskProgressByDate);
+  const patch = useMeridian((s) => s.patch);
+  const [today, setToday] = useState(() => localDate());
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(localDate()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    let changed = false;
+    const next = tasks.map((task) => {
+      if (!task.goal || task.type !== "numeric") return task;
+      const target = Math.max(1, goalPace(task.goal, task.id, progress, today).target);
+      if (target === task.target) return task;
+      changed = true;
+      return { ...task, target };
+    });
+    if (changed) patch({ dailyTasks: next });
+  }, [tasks, progress, today, patch]);
+}
+
+export function DailyTaskSettings() {
+  const tasks = useMeridian((s) => s.dailyTasks);
+  const patch = useMeridian((s) => s.patch);
+  const [title, setTitle] = useState("");
+  const [newType, setNewType] = useState<"checkbox" | "numeric">("checkbox");
+  const [newTarget, setNewTarget] = useState("100");
+  const taskMap = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
+
+  function update(taskId: string, changes: Partial<DailyTask>) {
+    patch({ dailyTasks: tasks.map((task) => task.id === taskId ? { ...task, ...changes } : task) });
+  }
+
+  function addTask() {
+    const name = title.trim();
+    if (!name) return;
+    const target = Math.max(1, Math.floor(Number(newTarget) || 100));
+    patch({ dailyTasks: [...tasks, { id: `custom-${Date.now().toString(36)}`, title: name, enabled: true, type: newType, target }] });
+    setTitle("");
+  }
+
+  function addStarter(id: string, name: string) {
+    if (taskMap.has(id)) {
+      update(id, { enabled: true });
+      return;
+    }
+    patch({ dailyTasks: [...tasks, { id, title: name, enabled: true, type: "checkbox", target: 100 }] });
+  }
+
+  return (
+    <Section title="Study tasks" collapsible>
+      <p className="text-sm text-muted">Enable only what you actually plan to study. Each task can be a simple checkbox or a measurable daily target.</p>
+      <div className="grid grid-cols-2 gap-2">
+        {STARTER_TASKS.map((starter) => {
+          const task = taskMap.get(starter.id);
+          const active = Boolean(task?.enabled);
+          return (
+            <button
+              key={starter.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => task ? update(starter.id, { enabled: !task.enabled }) : addStarter(starter.id, starter.title)}
+              className={`min-h-12 rounded-control border px-3 py-2 text-left text-sm ${active ? "border-accent bg-accent/10 text-fg" : "border-line bg-elev text-muted"}`}
+            >
+              <span className="mr-2">{active ? "✓" : "+"}</span>{starter.title}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-3 border-t border-line pt-4">
+        <h3 className="text-sm font-medium">Configure tasks</h3>
+        {tasks.map((task) => (
+          <div key={task.id} className="rounded-card border border-line p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 text-sm">{task.title}</span>
+              <label className="flex items-center gap-2 text-xs text-muted">
+                <input type="checkbox" checked={task.enabled} onChange={(event) => update(task.id, { enabled: event.target.checked })} />
+                Active
+              </label>
+            </div>
+            {task.enabled ? (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-xs text-muted">Tracking type
+                  <select value={task.type} onChange={(event) => update(task.id, { type: event.target.value as DailyTask["type"] })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
+                    <option value="checkbox">Checkbox</option>
+                    <option value="numeric">Numeric target</option>
+                  </select>
+                </label>
+                {task.type === "numeric" ? (
+                  <>
+                    <label className="flex flex-col gap-2"><span className="text-sm text-muted">{task.goal ? "Daily target (automatic)" : "Daily target"}</span><NumberInput min={1} max={1000000} value={task.target ?? 100} onSave={(n) => update(task.id, { target: n })} disabled={Boolean(task.goal)} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
+                    <label className="flex flex-col gap-1 text-xs text-muted">Quick increment
+                      <select value={String(task.step ?? ((task.target ?? 100) >= 100 ? 10 : 1))} onChange={(event) => update(task.id, { step: Math.max(1, Number(event.target.value) || 1) })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
+                        <option value="1">+1 · Fine</option>
+                        <option value="5">+5 · Small</option>
+                        <option value="10">+10 · Standard</option>
+                        <option value="25">+25 · Large</option>
+                        <option value="50">+50 · Extra large</option>
+                        <option value="100">+100 · Bulk</option>
+                      </select>
+                    </label>
+                    <label className="col-span-2 flex items-center gap-2 text-xs text-muted">
+                      <input type="checkbox" checked={Boolean(task.goal)} onChange={(event) => update(task.id, { goal: event.target.checked ? { total: 300, days: 30, start: localDate() } : undefined, ...(event.target.checked ? { target: 10 } : {}) })} />
+                      Finish a total by a deadline
+                    </label>
+                    {task.goal ? (
+                      <>
+                        {(["total", "days"] as const).map((key) => (
+                          <label key={key} className="flex flex-col gap-2"><span className="text-sm text-muted">{key === "total" ? "Total pages / items" : "Number of days"}</span><NumberInput min={1} max={key === "days" ? 3650 : 1000000} value={task.goal![key]} onSave={(n) => update(task.id, { goal: { ...task.goal!, [key]: n } })} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
+                        ))}
+                        <div className="col-span-2 text-xs text-muted">
+                          <p className="mb-1">Rest days</p>
+                          <div className="grid grid-cols-7 gap-1">
+                            {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((name, day) => {
+                              const rest = task.goal!.rest ?? [];
+                              const on = rest.includes(day);
+                              return <button key={name} type="button" aria-pressed={on} disabled={!on && rest.length >= 6} onClick={() => update(task.id, { goal: { ...task.goal!, rest: on ? rest.filter((d) => d !== day) : [...rest, day] } })} className={`h-9 rounded-control border ${on ? "border-accent bg-accent/10 text-fg" : "border-line"}`}>{name}</button>;
+                            })}
+                          </div>
+                        </div>
+                        <Field label="Or pick the end date" type="date" min={task.goal.start} value={addDays(task.goal.start, task.goal.days - 1)} onChange={(event) => { const end = event.target.value; if (end >= task.goal!.start) update(task.id, { goal: { ...task.goal!, days: Math.min(3650, Math.round((parseLocal(end).getTime() - parseLocal(task.goal!.start).getTime()) / 86400000) + 1) } }); }} />
+                        <label className="flex flex-col gap-2 text-sm text-muted">Weekly ramp-up
+                          <select value={task.goal.ramp ?? 0} onChange={(event) => update(task.id, { goal: { ...task.goal!, ramp: Number(event.target.value) } })} className="h-11 rounded-control border border-line bg-elev px-2 text-fg">
+                            {[0, 5, 10, 20].map((n) => <option key={n} value={n}>{n ? `+${n}% a week` : "Even pace"}</option>)}
+                          </select>
+                        </label>
+                        <p className="col-span-2 text-xs text-muted">Counting from {task.goal.start}. The pace updates each new day.</p>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line pt-4">
+        <h3 className="mb-3 text-sm font-medium">Add a custom task</h3>
+        <Field label="Task name" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Lecture review" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <label className="flex flex-col gap-1 text-xs text-muted">Tracking type
+            <select value={newType} onChange={(event) => setNewType(event.target.value as "checkbox" | "numeric")} className="h-11 rounded-control border border-line bg-elev px-2 text-sm text-fg">
+              <option value="checkbox">Checkbox</option><option value="numeric">Numeric target</option>
+            </select>
+          </label>
+          {newType === "numeric" ? <Field label="Daily target" type="number" min="1" value={newTarget} onChange={(event) => setNewTarget(event.target.value)} /> : null}
+        </div>
+        <Button className="mt-3 w-full" onClick={addTask} disabled={!title.trim()}>Add task</Button>
+      </div>
+
+    </Section>
+  );
+}

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="18dp"
+    android:background="@drawable/meridian_widget_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <View android:layout_width="7dp" android:layout_height="7dp" android:background="@drawable/meridian_widget_dot"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:text="MERIDIAN"
+            android:textColor="#E7ECEB" android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.16"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="3"
+        android:layout_marginTop="14dp"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="22dp"
+        android:background="@drawable/meridian_widget_message_card">
+        <TextView android:id="@+id/widget_category"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="A THOUGHT TO CARRY" android:textColor="#A8CDB7"
+            android:textSize="11sp" android:textStyle="bold" android:letterSpacing="0.14"
+            android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/widget_message"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:text="Make today count."
+            android:textColor="#F7F3EA" android:textSize="26sp"
+            android:fontFamily="serif" android:lineSpacingExtra="3dp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="16sp"
+            android:autoSizeMaxTextSize="36sp"
+            android:autoSizeStepGranularity="1sp"
+            android:ellipsize="end"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="16dp" android:layout_marginStart="4dp" android:layout_marginEnd="4dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="TODAY" android:textColor="#7F918D"
+            android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.14"/>
+        <TextView android:id="@+id/widget_progress"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="0 of 0 done" android:textColor="#9BAAA6"
+            android:textSize="11sp"/>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/widget_progress_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="4dp"
+        android:layout_marginTop="7dp" android:layout_marginStart="4dp" android:layout_marginEnd="4dp"
+        android:max="100" android:progress="0"
+        android:progressTint="#7FB59B" android:progressBackgroundTint="#33444A"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2"
+        android:layout_marginTop="12dp"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:background="@drawable/meridian_widget_tasks_card">
+        <TextView android:id="@+id/widget_tasks"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:text="○  Add your daily tasks"
+            android:textColor="#B9C7C3" android:textSize="13sp"
+            android:lineSpacingExtra="7dp" android:includeFontPadding="false"
+            android:maxLines="40" android:ellipsize="end"/>
+    </LinearLayout>
+</LinearLayout>
