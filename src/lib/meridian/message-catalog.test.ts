@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { LIBRARY } from "./library.ts";
 
 test("refreshed static bank contains the complete deduplicated message collection", () => {
-  assert.equal(LIBRARY.length, 510);
-  assert.equal(new Set(LIBRARY.map((item) => item.id)).size, 510);
+  assert.equal(LIBRARY.length, 510 + 57);
+  assert.equal(new Set(LIBRARY.map((item) => item.id)).size, 510 + 57);
   assert.ok(LIBRARY.some((item) => item.id === "mer-0001"));
   assert.ok(LIBRARY.some((item) => item.id === "mer-q0001"));
 });
