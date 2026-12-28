@@ -25,6 +25,7 @@ on:
       - "patches/add-meridian-dashboard-notification.mjs"
       - "patches/add-meridian-themes.mjs"
       - "patches/refine-meridian-collapsed-notification.mjs"
+      - "patches/add-deadline-goals.patch"
   workflow_dispatch:
 permissions:
   contents: read
@@ -130,6 +131,8 @@ jobs:
         run: node --check patches/add-meridian-themes.mjs && node patches/add-meridian-themes.mjs
       - name: Refine collapsed notification to a task-and-hours summary
         run: node --check patches/refine-meridian-collapsed-notification.mjs && node patches/refine-meridian-collapsed-notification.mjs
+      - name: Add deadline-based task pacing
+        run: git apply patches/add-deadline-goals.patch
       - name: Preserve fully patched source for UI work
         uses: actions/upload-artifact@v4
         with:
@@ -175,7 +178,7 @@ jobs:
       - name: Type-check
         run: npm run typecheck
       - name: Run Meridian tests
-        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts src/lib/meridian/widget-rows.test.ts
+        run: node --experimental-strip-types --import ./scripts/meridian-register.mjs --test src/lib/meridian/notification-plan.test.ts src/lib/meridian/pace.test.ts src/lib/meridian/message-bank.test.ts src/lib/meridian/message-catalog.test.ts src/lib/meridian/message-timing.test.ts src/lib/meridian/widget-rows.test.ts src/lib/meridian/goal.test.ts
       - name: Sync Capacitor Android project
         run: npm run cap:sync
       - name: Decode persistent Meridian signing key

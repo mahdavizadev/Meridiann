@@ -1,0 +1,205 @@
+diff --git a/src/components/meridian/app.tsx b/src/components/meridian/app.tsx
+index 5168356..ab290f7 100644
+--- a/src/components/meridian/app.tsx
++++ b/src/components/meridian/app.tsx
+@@ -1,3 +1,4 @@
++import { useGoalPacing } from "./tasks";
+ import { useEffect, useRef, useState, type TouchEvent } from "react";
+ import { AlignLeft, BarChart3, BookOpen, Home, SlidersHorizontal } from "lucide-react";
+ import { useMeridian } from "@/lib/meridian/store";
+@@ -21,6 +22,7 @@ const NAV: { id: View; label: string; icon: typeof Home }[] = [
+ ];
+ 
+ function useBoot() {
++  useGoalPacing();
+   useEffect(() => {
+     let timer = 0;
+     let started = false;
+diff --git a/src/components/meridian/tasks.tsx b/src/components/meridian/tasks.tsx
+index 7b406b6..f66f11f 100644
+--- a/src/components/meridian/tasks.tsx
++++ b/src/components/meridian/tasks.tsx
+@@ -1,5 +1,7 @@
+-import { useMemo, useState } from "react";
++import { useEffect, useMemo, useState } from "react";
+ import { useMeridian, type DailyTask } from "@/lib/meridian/store";
++import { goalPace } from "@/lib/meridian/goal";
++import { localDate } from "@/lib/meridian/dates";
+ import { Button, Field, Section } from "./ui";
+ 
+ const STARTER_TASKS = [
+@@ -11,6 +13,24 @@ const STARTER_TASKS = [
+   { id: "rapid-review", title: "Rapid Review" },
+ ];
+ 
++function GoalLine({ task, date }: { task: DailyTask; date: string }) {
++  const progress = useMeridian((s) => s.taskProgressByDate);
++  if (!task.goal) return null;
++  const p = goalPace(task.goal, task.id, progress, date);
++  const percent = Math.min(100, Math.round((p.covered / task.goal.total) * 100));
++  return (
++    <div className="mt-1 text-[11px] leading-snug text-muted tabular-nums">
++      <div className="my-1 h-1 overflow-hidden rounded-full bg-line"><div className="h-full bg-accent" style={{ width: `${percent}%` }} /></div>
++      {p.left === 0 ? <p>Goal finished · {task.goal.total} covered</p> : (
++        <>
++          <p>{p.covered}/{task.goal.total} · {p.daysLeft === 0 ? "deadline passed" : `${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left`}</p>
++          <p>{p.ifStop === null ? `Stop now: ${p.left} still left` : `Stop now: ${p.ifStop}/day from tomorrow`}</p>
++        </>
++      )}
++    </div>
++  );
++}
++
+ export function DailyTaskTracker({ date }: { date: string }) {
+   const tasks = useMeridian((s) => s.dailyTasks);
+   const progressByDate = useMeridian((s) => s.taskProgressByDate);
+@@ -55,8 +75,9 @@ export function DailyTaskTracker({ date }: { date: string }) {
+               <div className="min-w-0 flex-1">
+                 <p className={`text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>
+                 {task.type === "numeric" ? (
+-                  <p className="mt-1 text-[10px] text-muted">Target {task.target ?? 100}</p>
++                  <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100}</p>
+                 ) : null}
++                {task.type === "numeric" ? <GoalLine task={task} date={date} /> : null}
+               </div>
+               {task.type === "checkbox" ? (
+                 <input
+@@ -91,6 +112,29 @@ export function DailyTaskTracker({ date }: { date: string }) {
+   );
+ }
+ 
++/** Keeps each goal task's target equal to today's pace, so Study, widget and notification agree. */
++export function useGoalPacing() {
++  const tasks = useMeridian((s) => s.dailyTasks);
++  const progress = useMeridian((s) => s.taskProgressByDate);
++  const patch = useMeridian((s) => s.patch);
++  const [today, setToday] = useState(() => localDate());
++  useEffect(() => {
++    const timer = window.setInterval(() => setToday(localDate()), 30000);
++    return () => window.clearInterval(timer);
++  }, []);
++  useEffect(() => {
++    let changed = false;
++    const next = tasks.map((task) => {
++      if (!task.goal || task.type !== "numeric") return task;
++      const target = Math.max(1, goalPace(task.goal, task.id, progress, today).target);
++      if (target === task.target) return task;
++      changed = true;
++      return { ...task, target };
++    });
++    if (changed) patch({ dailyTasks: next });
++  }, [tasks, progress, today, patch]);
++}
++
+ export function DailyTaskSettings() {
+   const tasks = useMeridian((s) => s.dailyTasks);
+   const patch = useMeridian((s) => s.patch);
+@@ -160,7 +204,7 @@ export function DailyTaskSettings() {
+                 </label>
+                 {task.type === "numeric" ? (
+                   <>
+-                    <Field label="Daily target" type="number" min="1" value={String(task.target ?? 100)} onChange={(event) => update(task.id, { target: Math.max(1, Math.floor(Number(event.target.value) || 1)) })} />
++                    <Field label={task.goal ? "Daily target (automatic)" : "Daily target"} disabled={Boolean(task.goal)} type="number" min="1" value={String(task.target ?? 100)} onChange={(event) => update(task.id, { target: Math.max(1, Math.floor(Number(event.target.value) || 1)) })} />
+                     <label className="flex flex-col gap-1 text-xs text-muted">Quick increment
+                       <select value={String(task.step ?? ((task.target ?? 100) >= 100 ? 10 : 1))} onChange={(event) => update(task.id, { step: Math.max(1, Number(event.target.value) || 1) })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
+                         <option value="1">+1 · Fine</option>
+@@ -171,6 +215,18 @@ export function DailyTaskSettings() {
+                         <option value="100">+100 · Bulk</option>
+                       </select>
+                     </label>
++                    <label className="col-span-2 flex items-center gap-2 text-xs text-muted">
++                      <input type="checkbox" checked={Boolean(task.goal)} onChange={(event) => update(task.id, { goal: event.target.checked ? { total: 300, days: 30, start: localDate() } : undefined, ...(event.target.checked ? { target: 10 } : {}) })} />
++                      Finish a total by a deadline
++                    </label>
++                    {task.goal ? (
++                      <>
++                        {(["total", "days"] as const).map((key) => (
++                          <Field key={key} label={key === "total" ? "Total pages / items" : "Number of days"} type="number" min="1" value={String(task.goal![key])} onChange={(event) => update(task.id, { goal: { ...task.goal!, [key]: Math.max(1, Math.floor(Number(event.target.value) || 1)) } })} />
++                        ))}
++                        <p className="col-span-2 text-xs text-muted">Counting from {task.goal.start}. The pace updates each new day.</p>
++                      </>
++                    ) : null}
+                   </>
+                 ) : null}
+               </div>
+diff --git a/src/lib/meridian/goal.test.ts b/src/lib/meridian/goal.test.ts
+new file mode 100644
+index 0000000..b094bd8
+--- /dev/null
++++ b/src/lib/meridian/goal.test.ts
+@@ -0,0 +1,18 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { goalPace } from "./goal.ts";
++
++const g = { total: 300, days: 10, start: "2027-01-01" };
++test("today's target holds while logging", () => {
++  for (const n of [0, 10, 30]) assert.equal(goalPace(g, "a", { "2027-01-01": { a: n } }, "2027-01-01").target, 30);
++});
++test("missed work is spread over the remaining days", () => {
++  assert.equal(goalPace(g, "a", { "2027-01-01": { a: 12 } }, "2027-01-02").target, 32);
++});
++test("stop-now projection", () => {
++  assert.equal(goalPace(g, "a", { "2027-01-01": { a: 12 } }, "2027-01-01").ifStop, 32);
++});
++test("after the deadline everything left is due", () => {
++  const p = goalPace(g, "a", {}, "2027-01-20");
++  assert.deepEqual([p.daysLeft, p.target, p.ifStop], [0, 300, null]);
++});
+diff --git a/src/lib/meridian/goal.ts b/src/lib/meridian/goal.ts
+new file mode 100644
+index 0000000..32d1010
+--- /dev/null
++++ b/src/lib/meridian/goal.ts
+@@ -0,0 +1,20 @@
++import { parseLocal } from "./dates";
++
++export interface TaskGoal { total: number; days: number; start: string }
++
++/** Today's pace is fixed by work done BEFORE today, so logging during the day never moves it. */
++export function goalPace(goal: TaskGoal, taskId: string, progress: Record<string, Record<string, number>>, today: string) {
++  let before = 0;
++  for (const [date, day] of Object.entries(progress)) {
++    if (date >= goal.start && date < today) before += day[taskId] ?? 0;
++  }
++  const done = progress[today]?.[taskId] ?? 0;
++  const elapsed = Math.max(0, Math.round((parseLocal(today).getTime() - parseLocal(goal.start).getTime()) / 86400000));
++  const daysLeft = Math.max(0, goal.days - elapsed);
++  const open = Math.max(0, goal.total - before);
++  const left = Math.max(0, open - done);
++  const target = Math.ceil(open / Math.max(1, daysLeft));
++  /** Daily load from tomorrow if nothing more is done today; null when no days remain after today. */
++  const ifStop = daysLeft > 1 ? Math.ceil(left / (daysLeft - 1)) : null;
++  return { daysLeft, left, target, ifStop, covered: goal.total - left };
++}
+diff --git a/src/lib/meridian/store.ts b/src/lib/meridian/store.ts
+index cc4aeae..beb1a07 100644
+--- a/src/lib/meridian/store.ts
++++ b/src/lib/meridian/store.ts
+@@ -46,6 +46,8 @@ export interface ActiveNudge {
+ }
+ 
+ export interface DailyTask {
++  /** Finish `total` units in `days` days; `target` then follows the pace. */
++  goal?: { total: number; days: number; start: string };
+   id: string;
+   title: string;
+   enabled: boolean;
+@@ -448,6 +450,8 @@ export const useMeridian = create<Data & Actions>()(
+               enabled: typeof t.enabled === "boolean" ? t.enabled : true,
+               type: t.type === "numeric" ? "numeric" as const : "checkbox" as const,
+               target: typeof t.target === "number" && Number.isFinite(t.target) && t.target > 0 ? Math.round(t.target) : 100,
++              step: t.step,
++              goal: t.goal && t.goal.total > 0 && t.goal.days > 0 && t.goal.start ? t.goal : undefined,
+             }))
+           : initial.dailyTasks;
+         next.doneByDate = next.doneByDate && typeof next.doneByDate === "object" ? next.doneByDate : {};
+@@ -537,6 +541,8 @@ export const useMeridian = create<Data & Actions>()(
+               enabled: typeof t.enabled === "boolean" ? t.enabled : true,
+               type: t.type === "numeric" ? "numeric" as const : "checkbox" as const,
+               target: typeof t.target === "number" && Number.isFinite(t.target) && t.target > 0 ? Math.round(t.target) : 100,
++              step: t.step,
++              goal: t.goal && t.goal.total > 0 && t.goal.days > 0 && t.goal.start ? t.goal : undefined,
+             }))
+           : initial.dailyTasks;
+         const legacyDone = stored.doneByDate ?? {};
