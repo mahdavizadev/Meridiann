@@ -1,3 +1,4 @@
+import { PlannerCard } from "./planner-card";
 import { useEffect, useState } from "react";
 import { Bell, BellOff, Star } from "lucide-react";
 import { daysUntil } from "@/lib/meridian/dates";
@@ -45,6 +46,7 @@ export function Today() {
 
   return (
     <div className="flex flex-col gap-3 py-1">
+      <PlannerCard />
       <header className="flex shrink-0 items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium tracking-wide">{name}</p>
