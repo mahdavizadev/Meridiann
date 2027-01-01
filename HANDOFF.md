@@ -104,6 +104,18 @@ Assumes 9.5 h; 8,222 pages (the 27 books); 23,400 questions; 3 MCQs a minute; 35
 - Passed type-check, 66 tests, web build, headless browser check. Not tested on a phone.
 - Next: chunk 4. Ask before changing the MCQ app (open question in "Chunk 1 report").
 
+## Chunk 4 notes (11 Dey 1405)
+Split into parts to stay inside chat limits. One chat may do more than one.
+- 4a: MCQ Books read-only provider (needs the owner's OK), version bump, APK build.
+- 4b: Meridian native plugin that reads it, and `<queries>` in the manifest.
+- 4c: book name mapping, and keeping each book's starred + unstudied count at the start of R2 and R3.
+
+Checked, no app code changed:
+- MCQ Books is still 1.28.1 (versionCode 65). The token can push to both repos. Both repos are public.
+- The provider needs no database change: total, `starred`, `seen` (unstudied = not seen) and `lastSeenAt` (answered today) are enough.
+- The Meridian certificate fingerprint is needed to limit the provider. Job logs can't be downloaded from the chat sandbox; have the Meridian workflow print it as a `::notice::` and read the check-run annotations.
+- Waiting for the owner: how to get the data, and what to do with MCQ Books' old 4-round calendar.
+
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
 - **Update this file** after each task (status, notes, date), commit it to the repo root, and give the owner the new copy. Use `[skip ci]` for commits that only change documents.
