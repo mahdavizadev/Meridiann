@@ -121,6 +121,13 @@ Checked, no app code changed:
 - The count is taken when Meridian's round is advanced (by hand), so the owner should open Meridian and start the round before doing its MCQs.
 - **Next: chunk 5.** Use `matchBooks`, `mcq.pool` (R2+) and MCQ `total` (R1, not saved yet). Phone test of the MCQ link is still pending.
 
+## Install fix (12 Dey 1405)
+- The 4a MCQ Books (1.29.0, versionCode 66) was built from an old `main`. The newer app is on `mcq-books/design-2027` (1.29.17, versionCode 83), so 66 would not install over it (likely cause; the owner's installed version is not confirmed).
+- MCQ Books 1.30.0 (versionCode 84), commit `1d09b84`, on `design-2027` and `main`: 1.29.17 plus the Meridian link and new rounds. Same signing key. Build and tests passed: https://github.com/mahdavizadev/Android/actions/runs/53168100246
+- Never tell the owner to uninstall MCQ Books: `allowBackup=false`, data would be lost.
+- Before changing MCQ Books, check every branch for the highest versionCode.
+- Waiting for the owner: does 1.30.0 install, and does Settings > MCQ Books > Read question counts work? Then chunk 5.
+
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
 - **Update this file** after each task (status, notes, date), commit it to the repo root, and give the owner the new copy. Use `[skip ci]` for commits that only change documents.
