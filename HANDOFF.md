@@ -27,7 +27,7 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Passed type-check, 48 tests, the web build and a headless browser check. Not tested on a phone.
 - Per-day task logic is `tasksFor` and `upgradeTasks` in `src/lib/meridian/day-tasks.ts`. A task's `target` is the full-day amount.
 - Version 1.4.1 (versionCode 9): chunk 3 part 2a, task day changes at the chosen day start (tasks, study log, 7-day chart, widget, notification, Android day receiver). Commit `44819c8`, 49 tests, build passed (Java compiled): https://github.com/mahdavizadev/Meridiann/actions/runs/53151085733 Not tested on a phone. The check-in streak and message alarms still use the calendar day.
-- Version 1.4.2 (versionCode 10): chunk 3 part 2b. Main book and Early reading are tasks: today's range and pages read from the planner, a tick marks the whole range, each can be turned off. Partial reading is still entered with Stop today on the planner card. 50 tests, type-check and web build passed; not checked in a browser or on a phone.
+- Version 1.4.2 (versionCode 10): chunk 3 part 2b. Main book and Early reading are tasks: today's range and pages read from the planner, a tick marks the whole range, each can be turned off. Partial reading is still entered with Stop today on the planner card. Commit `49418bb`, 50 tests, build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53151740343 ; not checked in a browser or on a phone.
 - Next: part 2c: own tasks with units (pages, questions, cards).
 
 ## Chunks (one per chat)
