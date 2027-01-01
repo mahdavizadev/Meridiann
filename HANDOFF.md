@@ -29,13 +29,14 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Version 1.4.1 (versionCode 9): chunk 3 part 2a, task day changes at the chosen day start (tasks, study log, 7-day chart, widget, notification, Android day receiver). Commit `44819c8`, 49 tests, build passed (Java compiled): https://github.com/mahdavizadev/Meridiann/actions/runs/53151085733 Not tested on a phone. The check-in streak and message alarms still use the calendar day.
 - Version 1.4.2 (versionCode 10): chunk 3 part 2b. Main book and Early reading are tasks: today's range and pages read from the planner, a tick marks the whole range, each can be turned off. Partial reading is still entered with Stop today on the planner card. Commit `49418bb`, 50 tests, build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53151740343 ; not checked in a browser or on a phone.
 - Version 1.4.3 (versionCode 11): chunk 3 part 2c. Own numeric tasks can count pages, questions or cards (`unit` on the task, `unitOf` in `day-tasks.ts`); MCQ is always questions, Rapid Review always pages. Old numeric tasks stay without a unit. Commit `c4a607a`, type-check, 51 tests and web build passed, adding a cards task checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53152537088 Not tested on a phone.
-- Next: chunk 4, time estimator.
+- Version 1.5.0 (versionCode 12): chunk 4, time estimator (`src/lib/meridian/time.ts`). Guesses are editable under Edit tasks; actual minutes are entered once a task is done (reading: once any page is read) and stored in the planner's `times` by task, book and round. Commit `7535be7`, type-check, 52 tests and web build passed, reading and MCQ time entry checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53153168493 Not tested on a phone.
+- Next: chunk 5, Today.
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
 3. Tasks: done.
-4. Time estimator.
+4. Time estimator: done.
 5. Today: round overrun, undo and missed days, days ahead or behind.
 6. Three tabs, calm style, Progress tab, widget and notification, tests.
 
@@ -103,11 +104,11 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] On/off switch per round: on in round 1, off in others by default
 
 ### Time estimator
-- [ ] Time = amount × minutes per unit
-- [ ] Editable guesses: main and early 4 min/page in round 1, 2.5 later (hard × 1.5); MCQ 2 min/question; Rapid Review 1.5 min/page; own tasks I enter (partly: book guesses fixed in code)
-- [ ] After Done, optionally enter actual time (no timer)
-- [ ] Average of last 7 entries per task, book and round; guess until there are entries
-- [ ] Day's total time, with a warning if over available hours (partly: book time only)
+- [x] Time = amount × minutes per unit
+- [x] Editable guesses: main and early 4 min/page in round 1, 2.5 later (hard × 1.5); MCQ 2 min/question; Rapid Review 1.5 min/page; own tasks I enter
+- [x] After Done, optionally enter actual time (no timer)
+- [x] Average of last 7 entries per task, book and round; guess until there are entries
+- [x] Day's total time, with a warning if over available hours
 
 ### Today screen
 - [x] Countdown, "Round 1 of 3", page ranges, estimated time
