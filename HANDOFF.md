@@ -23,18 +23,25 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Raise `versionCode` and `versionName` for each APK.
 
 ## Current state
-- Version 1.1.1, commit `34623be`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53142944810
-- The owner has **not confirmed** that any build from 1.0.1 to 1.1.1 installs and keeps old data. Ask.
+- Version 1.1.2 (versionCode 5) is **not on GitHub yet**: no token was given in that chat. Push it first (the owner has the ZIP), then check the Actions run.
+- Last build on GitHub: 1.1.1, commit `34623be`, passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53142944810
+- 1.1.2 passed type-check, 40 tests, the web build and a headless browser check. No APK was built for it.
+- The owner has **not confirmed** that any build from 1.0.1 onward installs and keeps old data. Ask.
+- Progress is stored as last page read per book id. Old page-count positions are converted on load (`upgrade` in `planner.ts`).
+- The app has one exam date (`examDate` in the `meridian` store); the planner's old one is moved there on first open of Today.
 - Nothing has been tested on a phone.
 - The planner is `src/lib/meridian/planner.ts` (logic), `planner.test.ts` and `src/components/meridian/planner-card.tsx` (shown on Today).
 - Early pages still unread when the main route reaches the early books are spread over the rest of the round.
 - Original order: fix build, wait for install check, Today mockup, then the rest. The mockup was never made. The owner then said "Do the things I asked", and building started.
 
 ## Fix first
-- [ ] Positions are page counts, so editing or reordering books mid-round moves the current page. Store book + page.
-- [ ] "Stop today" with a page that isn't found silently resets today. Show an error.
-- [ ] Persian digits are not accepted in dates and numbers.
-- [ ] The planner has its own exam date, separate from the app's older one. Merge them.
+- [x] Positions are page counts, so editing or reordering books mid-round moves the current page. Store book + page.
+- [x] "Stop today" with a page that isn't found silently resets today. Show an error.
+- [x] Persian digits are not accepted in dates and numbers.
+- [x] The planner has its own exam date, separate from the app's older one. Merge them.
+
+- [x] Setting the current page by number alone jumped to the first book with that number; now book + page
+- [ ] Still Gregorian: the task "pick the end date" box and the task "done by" date
 
 ## Goal
 An efficient, professional, no-fuss study planner that keeps me focused. I'm preparing for the Iran residency exam.

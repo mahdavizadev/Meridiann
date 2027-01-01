@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type InputHTMLAttributes } from "react";
 import { useMeridian, type DailyTask } from "@/lib/meridian/store";
 import { goalPace } from "@/lib/meridian/goal";
 import { addDays, formatLong, localDate, parseLocal } from "@/lib/meridian/dates";
+import { num } from "@/lib/meridian/planner";
 import { Button, Field, Section } from "./ui";
 
 const STARTER_TASKS = [
@@ -162,7 +163,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
   function addTask() {
     const name = title.trim();
     if (!name) return;
-    const target = Math.max(1, Math.floor(Number(newTarget) || 100));
+    const target = Math.max(1, Math.floor(num(newTarget) || 100));
     patch({ dailyTasks: [...tasks, { id: `custom-${Date.now().toString(36)}`, title: name, enabled: true, type: newType, target }] });
     setTitle("");
   }
@@ -271,7 +272,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
               <option value="checkbox">Checkbox</option><option value="numeric">Numeric target</option>
             </select>
           </label>
-          {newType === "numeric" ? <Field label="Daily target" type="number" min="1" value={newTarget} onChange={(event) => setNewTarget(event.target.value)} /> : null}
+          {newType === "numeric" ? <Field label="Daily target" inputMode="numeric" value={newTarget} onChange={(event) => setNewTarget(event.target.value)} /> : null}
         </div>
         <Button className="mt-3 w-full" onClick={addTask} disabled={!title.trim()}>Add task</Button>
       </div>

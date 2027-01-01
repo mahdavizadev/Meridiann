@@ -7,7 +7,7 @@ import { CATEGORY_LABEL, EXAM_OPTIONS, sampleLine, type PickInput } from "@/lib/
 import { effectiveEnd, spreadTimes } from "@/lib/meridian/schedule";
 import { useMeridian } from "@/lib/meridian/store";
 import type { Category, ExamId, ScheduleMode } from "@/lib/meridian/types";
-import { Button, Field, Section, Segmented, Toggle, ToneSlider } from "./ui";
+import { Button, Field, JalaliDateField, Section, Segmented, Toggle, ToneSlider } from "./ui";
 
 const CATEGORIES: Category[] = ["tactical", "evidence", "perspective", "why", "recovery", "humor"];
 
@@ -167,12 +167,7 @@ export function Plan() {
           placeholder="Optional"
           onChange={(event) => patch({ specialty: event.target.value, setupDismissed: true })}
         />
-        <Field
-          label="Exam date"
-          type="date"
-          value={examDate}
-          onChange={(event) => patch({ examDate: event.target.value, setupDismissed: true })}
-        />
+        <JalaliDateField label="Exam date (1405/10/11)" value={examDate} onSave={(d) => patch({ examDate: d, setupDismissed: true })} />
       </Section>
 
       <DailyTaskSettings />

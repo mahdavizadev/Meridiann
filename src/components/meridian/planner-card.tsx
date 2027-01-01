@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { type Book, type Plan, type Pos, fromJalali, label, pages, studyDay, toJalali, today, dayValues } from "@/lib/meridian/planner";
+import { useEffect, useState } from "react";
+import { type Book, type Plan, type Pos, type State, dayValues, label, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, upgrade } from "@/lib/meridian/planner";
+import { useMeridian } from "@/lib/meridian/store";
+import { JalaliDateField } from "./ui";
 
-type State = { plan: Plan; round: number; pos: Pos; base: Pos & { date: string } };
 const KEY = "meridian-planner";
 const box = "w-full rounded-control border border-line bg-elev p-2 text-sm";
 const btn = "min-h-11 rounded-control border border-line bg-elev px-3 text-sm";
@@ -9,10 +10,10 @@ const btn = "min-h-11 rounded-control border border-line bg-elev px-3 text-sm";
 function load(): State {
   try {
     const s = localStorage.getItem(KEY);
-    if (s) return JSON.parse(s) as State;
+    if (s) return upgrade(JSON.parse(s));
   } catch { /* first run */ }
   const now = studyDay(new Date());
-  return { plan: { books: [], start: now, exam: "", rounds: [60, 40, 30], days: "", hard: 1.5 }, round: 0, pos: { m: 0, e: 0 }, base: { m: 0, e: 0, date: now } };
+  return { plan: { books: [], start: now, rounds: [60, 40, 30], days: "", hard: 1.5 }, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: now } };
 }
 
 function Field({ name, value, save }: { name: string; value: string; save: (v: string) => void }) {
@@ -23,63 +24,138 @@ function Field({ name, value, save }: { name: string; value: string; save: (v: s
   );
 }
 
+function Position({ title, plan, list, done, save }: { title: string; plan: Plan; list: ReturnType<typeof pages>; done: Pos["m"]; save: (d: Pos["m"]) => void }) {
+  const next = unread(list, done)[0];
+  const [id, setId] = useState<string | null>(null);
+  const [page, setPage] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const books = plan.books.filter((b) => list.some((p) => p.id === b.id));
+  const bookId = id ?? next?.id ?? books[0]?.id ?? "";
+  const value = page ?? (next && next.id === bookId ? String(next.page) : "");
+  const apply = () => {
+    const result = startAt(plan, list, bookId, num(value));
+    if (!result) return setError("That book has no such page. Check the book and page number.");
+    setError(""); setId(null); setPage(null); save(result);
+  };
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-sm">{title}</legend>
+      <div className="flex items-end gap-2">
+        <label className="block flex-1 text-xs text-muted">Book
+          <select className={box} value={bookId} onChange={(e) => { setId(e.target.value); setPage(""); }}>
+            {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </label>
+        <label className="block w-24 text-xs text-muted">Next page
+          <input className={box} inputMode="numeric" value={value} onChange={(e) => setPage(e.target.value)} />
+        </label>
+        <button className={btn} onClick={apply}>Set</button>
+      </div>
+      {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
+    </fieldset>
+  );
+}
+
 export function PlannerCard() {
   const [s, setS] = useState(load);
-  const [stop, setStop] = useState({ m: "", e: "" });
+  const [stop, setStop] = useState({ m: "", e: "", mBook: "", eBook: "" });
+  const [error, setError] = useState("");
+  const examDate = useMeridian((state) => state.examDate);
+  const patch = useMeridian((state) => state.patch);
   const save = (next: State) => { setS(next); localStorage.setItem(KEY, JSON.stringify(next)); };
+  // 1.1.x kept a second exam date here: move it into the app's one exam date.
+  useEffect(() => {
+    if (s.plan.exam === undefined) return;
+    const { exam, ...rest } = s.plan;
+    if (exam) patch({ examDate: exam });
+    save({ ...s, plan: rest });
+  }, [s.plan.exam]);
   const date = studyDay(new Date());
   const base = s.base.date === date ? s.base : { ...s.pos, date };
   const { plan } = s;
+  const all = pages(plan);
+  const earlyAll = pages(plan, true);
   const t = today(plan, s.round, base, date);
   const setPlan = (p: Partial<Plan>) => save({ ...s, plan: { ...plan, ...p } });
   const setBook = (i: number, b: Partial<Book>) => setPlan({ books: plan.books.map((x, j) => (j === i ? { ...x, ...b } : x)) });
-  const place = (pos: Pos) => save({ ...s, pos, base });
+  const place = (pos: Pos) => { setError(""); save({ ...s, pos, base }); };
   const restart = (pos: Pos, round = s.round) => save({ ...s, round, pos, base: { ...pos, date } });
-  const after = (list: typeof t.main, page: string, from: number) => {
-    const i = list.findIndex((p, k) => k >= from && p.page === Number(page));
-    return i < 0 ? from : i + 1;
+  const booksIn = (list: typeof t.main) => plan.books.filter((b) => list.some((p) => p.id === b.id));
+  const stopToday = () => {
+    if (!stop.m.trim() && !stop.e.trim()) return setError("Type the last page you read.");
+    const pos = { ...s.pos };
+    for (const track of ["m", "e"] as const) {
+      const text = stop[track].trim();
+      if (!text) continue;
+      const list = track === "m" ? t.mainLeft : t.earlyLeft;
+      const id = stop[track === "m" ? "mBook" : "eBook"] || list[0]?.id || "";
+      const read = upTo(plan, list, id, num(text));
+      if (!read) return setError(`Page ${text} isn’t ahead in ${plan.books.find((b) => b.id === id)?.name ?? "that book"}. Nothing was changed.`);
+      pos[track] = readThrough(base[track], read);
+    }
+    setStop({ m: "", e: "", mBook: "", eBook: "" });
+    place(pos);
   };
+  const stopInput = (track: "m" | "e", name: string, list: typeof t.main) => {
+    const key = track === "m" ? "mBook" : "eBook";
+    const books = booksIn(list);
+    return (
+      <div className="flex gap-2">
+        {books.length > 1 ? (
+          <label className="block flex-1 text-xs text-muted">In book
+            <select className={box} value={stop[key] || list[0]?.id} onChange={(e) => setStop({ ...stop, [key]: e.target.value })}>
+              {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </label>
+        ) : null}
+        <label className="block flex-1 text-xs text-muted">{name}
+          <input className={box} inputMode="numeric" value={stop[track]} onChange={(e) => setStop({ ...stop, [track]: e.target.value })} />
+        </label>
+      </div>
+    );
+  };
+  const leftNow = unread(all, s.pos.m).length + (s.round === 0 ? unread(earlyAll, s.pos.e).length : 0);
+  const changed = JSON.stringify([s.pos.m, s.pos.e]) !== JSON.stringify([base.m, base.e]);
   const values = dayValues(plan.days);
   let room = 0;
-  for (let d = plan.start; plan.exam && d < plan.exam; d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)) room += values[d] ?? 1;
+  for (let d = plan.start; examDate && d < examDate; d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)) room += values[d] ?? 1;
   const need = plan.rounds.reduce((a, b) => a + b, 0);
-  const done = t.main.length > 0 && s.pos.m >= t.main.length && s.pos.e >= t.early.length;
+  const done = all.length > 0 && leftNow === 0;
 
   return (
     <section className="flex flex-col gap-2 rounded-control border border-line p-3">
       <p className="text-sm text-muted">
         {toJalali(date)} · Round {s.round + 1} of {plan.rounds.length}
-        {plan.exam ? ` · ${Math.round((Date.parse(plan.exam) - Date.parse(date)) / 864e5)} days to exam` : ""}
+        {examDate ? ` · ${Math.round((Date.parse(examDate) - Date.parse(date)) / 864e5)} days to exam` : ""}
       </p>
-      {!t.main.length ? <p>Add your books below.</p> : done ? (
-        s.round + 1 < plan.rounds.length ? <button className={btn} onClick={() => restart({ m: 0, e: 0 }, s.round + 1)}>Start next round</button> : <p>All rounds done.</p>
+      {!all.length ? <p>Add your books below.</p> : done ? (
+        s.round + 1 < plan.rounds.length ? <button className={btn} onClick={() => restart({ m: {}, e: {} }, s.round + 1)}>Start next round</button> : <p>All rounds done.</p>
       ) : t.daysLeft <= 0 ? <p>This round’s days ran out. How many more? Raise its number in Book plan.</p> : (
         <>
-          <p className="text-2xl">{label(t.main, base.m, t.m) || "Rest day"}</p>
-          {t.e > base.e ? <p className="text-lg">Early: {label(t.early, base.e, t.e)}</p> : null}
-          <p className="text-sm text-muted">{t.m - base.m + t.e - base.e} pages · about {Math.floor(t.minutes / 60)} h {t.minutes % 60} min</p>
+          <p className="text-2xl">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
+          {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
+          <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {Math.floor(t.minutes / 60)} h {t.minutes % 60} min</p>
           <div className="flex gap-2">
-            <button className={btn} onClick={() => place({ m: t.m, e: t.e })}>Done</button>
+            <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>
             <button className={btn} onClick={() => place({ m: base.m, e: base.e })}>Undo today</button>
           </div>
-          <div className="flex items-end gap-2">
-            <Field name="Last main page read" value={stop.m} save={(m) => setStop({ ...stop, m })} />
-            {t.early.length ? <Field name="Last early page" value={stop.e} save={(e) => setStop({ ...stop, e })} /> : null}
-            <button className={btn} onClick={() => place({ m: after(t.main, stop.m, base.m), e: after(t.early, stop.e, base.e) })}>Stop today</button>
-          </div>
-          {s.pos.m !== base.m || s.pos.e !== base.e ? <p className="text-sm">Saved. Next pace: about {Math.ceil((t.main.length - s.pos.m + t.early.length - s.pos.e) / Math.max(1, t.daysLeft - (values[date] ?? 1)))} pages a day.</p> : null}
+          {stopInput("m", "Last main page read", t.mainLeft)}
+          {t.earlyLeft.length ? stopInput("e", "Last early page read", t.earlyLeft) : null}
+          <button className={btn} onClick={stopToday}>Stop today</button>
+          {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
+          {changed ? <p className="text-sm">Saved. Next pace: about {Math.ceil(leftNow / Math.max(1, t.daysLeft - (values[date] ?? 1)))} pages a day.</p> : null}
         </>
       )}
-      {plan.exam && need > room ? <p className="text-sm">Rounds need {need} study days; only {room} fit before the exam.</p> : null}
+      {examDate && need > room ? <p className="text-sm">Rounds need {need} study days; only {room} fit before the exam.</p> : null}
       <details>
         <summary className="min-h-11 text-sm">Book plan</summary>
         <div className="flex flex-col gap-2">
           {plan.books.map((b, i) => (
-            <div key={i} className="flex flex-col gap-1 border-b border-line pb-2">
+            <div key={b.id} className="flex flex-col gap-1 border-b border-line pb-2">
               <Field name="Book" value={b.name} save={(name) => setBook(i, { name })} />
               <div className="flex gap-2">
-                <Field name="First page" value={String(b.first)} save={(v) => setBook(i, { first: Number(v) || 1 })} />
-                <Field name="Last page" value={String(b.last)} save={(v) => setBook(i, { last: Number(v) || 1 })} />
+                <Field name="First page" value={String(b.first)} save={(v) => setBook(i, { first: num(v) || 1 })} />
+                <Field name="Last page" value={String(b.last)} save={(v) => setBook(i, { last: num(v) || 1 })} />
                 <Field name="Skip (10-20, 35)" value={b.skip} save={(skip) => setBook(i, { skip })} />
               </div>
               <div className="flex gap-3 text-sm">
@@ -90,20 +166,21 @@ export function PlannerCard() {
               </div>
             </div>
           ))}
-          <button className={btn} onClick={() => setPlan({ books: [...plan.books, { name: "New book", first: 1, last: 100, skip: "", hard: false, early: false }] })}>Add book</button>
-          <Field name="Start date (1405/10/11)" value={toJalali(plan.start)} save={(v) => fromJalali(v) && setPlan({ start: fromJalali(v) })} />
-          <Field name="Exam date" value={plan.exam ? toJalali(plan.exam) : ""} save={(v) => setPlan({ exam: fromJalali(v) })} />
-          <Field name="Study days per round" value={plan.rounds.join(", ")} save={(v) => { const r = v.split(",").map(Number).filter((n) => n > 0); if (r.length) setPlan({ rounds: r }); }} />
-          <Field name="Hard page counts as" value={String(plan.hard)} save={(v) => setPlan({ hard: Number(v) || 1.5 })} />
+          <button className={btn} onClick={() => setPlan({ books: [...plan.books, { id: `b${Date.now().toString(36)}`, name: "New book", first: 1, last: 100, skip: "", hard: false, early: false }] })}>Add book</button>
+          <JalaliDateField label="Start date (1405/10/11)" value={plan.start} onSave={(start) => setPlan({ start })} />
+          <JalaliDateField label="Exam date" value={examDate} onSave={(d) => patch({ examDate: d })} />
+          <Field name="Study days per round" value={plan.rounds.join(", ")} save={(v) => { const r = latin(v).split(",").map(Number).filter((n) => n > 0); if (r.length) setPlan({ rounds: r }); }} />
+          <Field name="Hard page counts as" value={String(plan.hard)} save={(v) => setPlan({ hard: num(v) || 1.5 })} />
           <label className="text-xs text-muted">Rest and mock days, one per line: date then 0, 0.5 or 1
             <textarea className={box} defaultValue={plan.days} onBlur={(e) => setPlan({ days: e.target.value })} />
           </label>
-          {t.main.length ? (
-            <div className="flex gap-2">
-              <Field name="Current round" value={String(s.round + 1)} save={(v) => restart(s.pos, Math.max(0, Math.min(plan.rounds.length, Number(v)) - 1))} />
-              <Field name="Main: next page no." value={String(t.main[s.pos.m]?.page ?? "")} save={(v) => restart({ ...s.pos, m: Math.max(0, pages(plan).findIndex((p) => p.page === Number(v))) })} />
-              {t.early.length ? <Field name="Early: next page no." value={String(t.early[s.pos.e]?.page ?? "")} save={(v) => restart({ ...s.pos, e: Math.max(0, t.early.findIndex((p) => p.page === Number(v))) })} /> : null}
-            </div>
+          {all.length ? (
+            <>
+              <Field name="Current round" value={String(s.round + 1)} save={(v) => num(v) >= 1 && restart(s.pos, Math.min(plan.rounds.length, Math.floor(num(v))) - 1)} />
+              <p className="text-xs text-muted">Set counts every page before that one, in book order, as read.</p>
+              <Position title="Where you are now" plan={plan} list={all} done={s.pos.m} save={(m) => restart({ ...s.pos, m })} />
+              {s.round === 0 && earlyAll.length ? <Position title="Early reading: where you are" plan={plan} list={earlyAll} done={s.pos.e} save={(e) => restart({ ...s.pos, e })} /> : null}
+            </>
           ) : null}
         </div>
       </details>

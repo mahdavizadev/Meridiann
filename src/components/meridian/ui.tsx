@@ -3,6 +3,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import * as Slider from "@radix-ui/react-slider";
 import * as Switch from "@radix-ui/react-switch";
+import { fromJalali, toJalali } from "@/lib/meridian/planner";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
 
 export function cn(...inputs: ClassValue[]) {
@@ -45,6 +46,30 @@ export function Field({
         {...props}
       />
     </label>
+  );
+}
+
+/** A Jalali date typed as 1405/10/11 (Persian digits work); value and onSave use ISO dates. */
+export function JalaliDateField({ label, value, onSave }: { label: string; value: string; onSave: (iso: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  return (
+    <div className="flex flex-col gap-1">
+      <Field
+        label={label}
+        value={draft ?? (value ? toJalali(value) : "")}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => {
+          if (draft === null) return;
+          const iso = fromJalali(draft);
+          setError(!iso);
+          if (!iso) return;
+          setDraft(null);
+          onSave(iso);
+        }}
+      />
+      {error ? <p role="alert" className="text-sm text-warn">Not a date. Write it like 1405/10/11. The old date is still saved.</p> : null}
+    </div>
   );
 }
 
