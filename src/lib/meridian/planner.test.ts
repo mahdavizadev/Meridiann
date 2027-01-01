@@ -1,3 +1,4 @@
+import { entered, logTime, pageMinutes, rate } from "./time.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { reading, setReading, dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
@@ -130,4 +131,20 @@ test("reading tasks take today's range from the book plan and can be ticked and 
   const done = setReading(s, "main-book", "2027-01-01", true);
   assert.equal(reading(done, "main-book", "2027-01-01").read, 10);
   assert.equal(reading(setReading(done, "main-book", "2027-01-01", false), "main-book", "2027-01-01").read, 0);
+});
+
+test("time: guess first, then the average of the last 7 entries per book and round", () => {
+  let s = { plan: { books: [], start: "2027-01-01", rounds: [10], days: "", hard: 1.5 }, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } } as Parameters<typeof logTime>[0];
+  assert.equal(rate(s, "main-book", "b1"), 4);
+  assert.equal(rate({ ...s, round: 1 }, "main-book", "b1"), 2.5);
+  assert.equal(rate(s, "mcq"), 2);
+  for (let i = 1; i <= 8; i++) s = logTime(s, "mcq", `2027-01-0${i}`, i === 1 ? 1000 : 30, { "": 10 });
+  assert.equal(rate(s, "mcq"), 3); // the first, slow day is the eighth back
+  s = logTime(s, "mcq", "2027-01-08", 100, { "": 10 }); // a correction replaces the day
+  assert.equal(entered(s, "mcq", "2027-01-08"), 100);
+  s = logTime(s, "main-book", "2027-01-01", 60, { b1: 10, b2: 10 });
+  assert.equal(rate(s, "main-book", "b2"), 3);
+  assert.equal(rate(s, "main-book", "b3"), 4);
+  assert.equal(entered(s, "main-book", "2027-01-01"), 60);
+  assert.equal(pageMinutes(s, "main-book", [{ id: "b1", book: "Cardio", page: 1, w: 1.5, early: false }]), 4.5);
 });

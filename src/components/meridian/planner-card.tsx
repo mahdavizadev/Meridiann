@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type Book, type Mark, type Plan, type Pos, earlyIn, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo } from "@/lib/meridian/planner";
+import { duration, pageMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
 import { JalaliDateField, Section } from "./ui";
@@ -66,6 +67,7 @@ export function PlannerCard() {
   const all = pages(plan);
   const earlyAll = pages(plan, true);
   const t = today(plan, s.round, base, date);
+  const minutes = Math.round(pageMinutes(s, "main-book", t.main) + pageMinutes(s, "early-reading", t.early));
   const place = (pos: Pos) => { setError(""); save({ ...s, pos, base }); };
   const restart = (pos: Pos, round: number) => save({ ...s, round, pos, base: { ...pos, date } });
   const booksIn = (list: typeof t.main) => plan.books.filter((b) => list.some((p) => p.id === b.id));
@@ -122,8 +124,8 @@ export function PlannerCard() {
         <>
           <p className="text-2xl">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
           {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
-          <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {Math.floor(t.minutes / 60)} h {t.minutes % 60} min</p>
-          {plan.hours && t.minutes > plan.hours * 60 ? <p className="text-sm text-warn">Reading alone is more than your {plan.hours} h for a day.</p> : null}
+          <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {duration(minutes)}</p>
+          {plan.hours && minutes > plan.hours * 60 ? <p className="text-sm text-warn">Reading alone is more than your {plan.hours} h for a day.</p> : null}
           {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day.</p> : null}
           <div className="flex gap-2">
             <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>

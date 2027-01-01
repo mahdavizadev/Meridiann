@@ -5,6 +5,7 @@ import { addDays, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
 import { READING, isReading, reading, setReading } from "@/lib/meridian/planner";
 import { UNITS, taskDay, tasksFor, unitOf } from "@/lib/meridian/day-tasks";
+import { byBook, duration, entered, guess, guessKey, logTime, readToday, taskMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { JalaliDateField } from "./ui";
 import { num } from "@/lib/meridian/planner";
@@ -51,6 +52,39 @@ function GoalLine({ task, date }: { task: DailyTask; date: string }) {
   );
 }
 
+/** Optional real time for what was done today; there is no timer. */
+function ActualTime({ id, title, date, parts }: { id: string; title: string; date: string; parts: Record<string, number> }) {
+  const s = usePlanner((p) => p.s);
+  const save = usePlanner((p) => p.save);
+  const value = entered(s, id, date);
+  return (
+    <label className="flex w-full items-center justify-between gap-2 text-xs text-muted">Minutes it took (optional)
+      <input key={value} aria-label={`Minutes spent on ${title}`} inputMode="numeric" defaultValue={value || ""} className="h-9 w-20 rounded-lg border border-line bg-bg px-1 text-center text-sm text-fg"
+        onBlur={(e) => { const n = num(e.target.value); if (Number.isFinite(n) && n >= 0 && n <= 1440 && n !== value) save(logTime(usePlanner.getState().s, id, date, n, parts)); else e.target.value = String(value || ""); }} />
+    </label>
+  );
+}
+
+/** Editable guess of minutes per unit; empty goes back to the default. */
+function Guess({ id, round, name }: { id: string; round: number; name: string }) {
+  const s = usePlanner((p) => p.s);
+  const save = usePlanner((p) => p.save);
+  const value = guess(s, id, round);
+  return (
+    <label className="flex flex-col gap-1 text-xs text-muted">{name}
+      <input key={value} inputMode="decimal" defaultValue={value || ""} className="h-10 rounded-control border border-line bg-elev px-3 text-base text-fg"
+        onBlur={(e) => {
+          const n = num(e.target.value);
+          if (n === value || !(n >= 0 && n <= 600)) { e.target.value = String(value || ""); return; }
+          const speeds = { ...s.plan.speeds };
+          if (e.target.value.trim()) speeds[guessKey(id, round)] = n;
+          else delete speeds[guessKey(id, round)];
+          save({ ...s, plan: { ...s.plan, speeds } });
+        }} />
+    </label>
+  );
+}
+
 export function DailyTaskTracker({ date }: { date: string }) {
   const tasks = useMeridian((s) => s.dailyTasks);
   const progressByDate = useMeridian((s) => s.taskProgressByDate);
@@ -82,31 +116,43 @@ export function DailyTaskTracker({ date }: { date: string }) {
   }
 
   const doneCount = enabled.filter((task) => task.type === "checkbox" ? (progress[task.id] ?? 0) >= 1 : (progress[task.id] ?? 0) >= (task.target ?? 100)).length;
+  const times = enabled.map((task) => taskMinutes(planner, task, date));
+  const total = times.reduce<number>((sum, m) => sum + (m ?? 0), 0);
+  const unknown = times.filter((m) => m === null).length;
+  const hours = planner.plan.hours ?? 0;
+
   return (
     <section className="min-h-0 shrink-0 rounded-card border border-line bg-elev p-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-serif text-xl">Today’s tasks</h2>
         <span className="text-sm text-muted tabular-nums">{doneCount}/{enabled.length} complete</span>
       </div>
+      <p className="text-sm text-muted">About {duration(total)} today{unknown ? `, not counting ${unknown} ${unknown === 1 ? "task" : "tasks"} with no time set` : ""}</p>
+      {hours && total > hours * 60 ? <p role="alert" className="text-sm text-warn">That is more than your {hours} h for a day.</p> : null}
       <div className="mt-2 grid grid-cols-1 content-start">
         {enabled.map((task) => {
           if (isReading(task.id)) {
             const id = task.id;
             const { list, read } = reading(planner, id, date);
             const complete = read >= list.length;
+            const done = readToday(planner, id, date);
             return (
-              <label key={id} className="mb-2 flex w-full min-w-0 items-center gap-3 rounded-card border border-line bg-bg p-3 last:mb-0">
+              <div key={id} className="mb-2 flex w-full min-w-0 flex-col gap-2 rounded-card border border-line bg-bg p-3 last:mb-0">
+              <label className="flex w-full min-w-0 items-center gap-3">
                 <span className="min-w-0 flex-1">
                   <span className={`block text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</span>
                   <span className="mt-1 block text-sm text-fg">{task.detail}</span>
-                  <span className="mt-1 block text-[10px] text-muted">{read} of {list.length} pages</span>
+                  <span className="mt-1 block text-[10px] text-muted">{read} of {list.length} pages, about {duration(taskMinutes(planner, task, date) ?? 0)}</span>
                 </span>
                 <input type="checkbox" aria-label={`Complete ${task.title}`} className="size-5 shrink-0 accent-[var(--accent)]" checked={complete} onChange={(event) => savePlanner(setReading(planner, id, date, event.target.checked))} />
               </label>
+              {done.length ? <ActualTime id={id} title={task.title} date={date} parts={byBook(done)} /> : null}
+              </div>
             );
           }
           const value = progress[task.id] ?? 0;
           const complete = task.type === "checkbox" ? value >= 1 : value >= (task.target ?? 100);
+          const minutes = taskMinutes(planner, task, date);
           return (
             <div key={task.id} className="mb-2 flex w-full min-w-0 flex-wrap items-center gap-3 rounded-card border border-line bg-bg p-3 last:mb-0">
               {task.type === "numeric" ? (
@@ -116,6 +162,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
               ) : null}
               <div className="min-w-0 flex-1">
                 <p className={`text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>
+                {minutes ? <p className="mt-1 text-[10px] text-muted">About {duration(minutes)}</p> : null}
                 {task.type === "numeric" ? (
                   <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100} {unitOf(task)}</p>
                 ) : null}
@@ -137,6 +184,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
                   <span className="text-xs text-muted">/{task.target ?? 100} {unitOf(task)}</span>
                 </div>
               )}
+              {complete ? <ActualTime id={task.id} title={task.title} date={date} parts={{ "": task.type === "numeric" ? value : 1 }} /> : null}
             </div>
           );
         })}
@@ -243,6 +291,17 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
             </div>
             {task.id === "exam" ? <p className="mt-1 text-xs text-muted">Shows by itself on mock exam days.</p> : null}
             {isReading(task.id) ? <p className="mt-1 text-xs text-muted">Pages come from your book plan.</p> : null}
+            {task.enabled && isReading(task.id) ? (
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Guess id={task.id} round={0} name="Minutes per page, round 1" />
+                <Guess id={task.id} round={1} name="Minutes per page, later" />
+              </div>
+            ) : null}
+            {task.enabled && task.id !== "exam" && !isReading(task.id) ? (
+              <div className="mt-2">
+                <Guess id={task.id} round={0} name={task.type === "checkbox" ? "Minutes it usually takes" : `Minutes per ${unitOf(task).replace(/s$/, "") || "item"}`} />
+              </div>
+            ) : null}
             {task.enabled && task.id !== "exam" && !isReading(task.id) ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-xs text-muted">Tracking type

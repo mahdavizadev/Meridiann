@@ -8,6 +8,8 @@ export type Plan = { books: Book[]; start: string; exam?: string; rounds: number
   hours?: number;
   /** Early reading on or off per round; missing means on in round 1 only. */
   earlyOn?: boolean[];
+  /** Own guesses of minutes per unit; see time.ts. */
+  speeds?: Record<string, number>;
 };
 export type Mark = { v: 0 | 0.5 | 1; mock: boolean };
 export const earlyIn = (plan: Plan, round: number) => plan.earlyOn?.[round] ?? round === 0;
@@ -15,7 +17,9 @@ export const earlyIn = (plan: Plan, round: number) => plan.earlyOn?.[round] ?? r
 export type Done = Record<string, number>;
 export type Pos = { m: Done; e: Done };
 export type Page = { id: string; book: string; page: number; w: number; early: boolean };
-export type State = { plan: Plan; round: number; pos: Pos; base: Pos & { date: string } };
+export type State = { plan: Plan; round: number; pos: Pos; base: Pos & { date: string };
+  /** Actual times entered, by "task|book|round". */
+  times?: Record<string, { date: string; minutes: number; amount: number }[]> };
 
 /** Persian and Arabic digits, decimal mark and comma to their Latin forms. */
 export const latin = (s: string) =>
@@ -147,7 +151,7 @@ export function label(list: Page[], from: number, to: number) {
 /** Task-list ids of the two reading tasks, with the planner track each one follows. */
 export const READING = { "main-book": "m", "early-reading": "e" } as const;
 export const isReading = (id: string): id is keyof typeof READING => id in READING;
-const dayBase = (s: State, date: string) => (s.base.date === date ? s.base : { ...s.pos, date });
+export const dayBase = (s: State, date: string) => (s.base.date === date ? s.base : { ...s.pos, date });
 /** Today's range for one reading task and how many of its pages are read. */
 export function reading(s: State, id: keyof typeof READING, date: string) {
   const t = today(s.plan, s.round, dayBase(s, date), date);
