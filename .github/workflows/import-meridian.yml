@@ -1,7 +1,7 @@
 name: Build Meridian Android APK
 on:
   push:
-    branches: [main, clean-source]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -79,7 +79,7 @@ jobs:
           MERIDIAN_KEYSTORE_PASSWORD: ${{ secrets.MERIDIAN_KEYSTORE_PASSWORD }}
           MERIDIAN_KEY_ALIAS: ${{ secrets.MERIDIAN_KEY_ALIAS }}
           MERIDIAN_KEY_PASSWORD: ${{ secrets.MERIDIAN_KEY_PASSWORD }}
-        run: python3 scripts/configure-meridian-signing.py
+        run: python3 patches/configure-meridian-signing.py
       - name: Build installable debug APK with persistent signature
         run: chmod +x android/gradlew && cd android && ./gradlew --no-daemon assembleDebug
       - name: Verify APK signature matches persistent keystore
