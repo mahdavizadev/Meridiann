@@ -18,3 +18,17 @@ test("1600 + 400 early over 60 days: 32 + 8, then 40", () => {
   }
   assert.equal(pos.m, 2000);
 });
+
+test("early pages left after the main route arrives still get finished", () => {
+  const plan = { start: "2027-01-01", exam: "", rounds: [10], days: "", hard: 1.5, books: [
+    { name: "A", first: 1, last: 100, skip: "", hard: false, early: false },
+    { name: "B", first: 1, last: 100, skip: "", hard: false, early: true },
+  ] };
+  let pos = { m: 100, e: 40 };
+  for (let i = 5; i < 10; i++) {
+    const t = today(plan, 0, pos, `2027-01-${String(i + 1).padStart(2, "0")}`);
+    assert.ok(t.e > pos.e);
+    pos = { m: t.m, e: t.e };
+  }
+  assert.deepEqual(pos, { m: 200, e: 100 });
+});

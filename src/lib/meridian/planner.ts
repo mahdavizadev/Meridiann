@@ -59,10 +59,12 @@ export function today(plan: Plan, round: number, base: Pos, date: string) {
   const v = date < plan.start ? 0 : (values[date] ?? 1);
   const firstEarly = main.findIndex((p) => p.early);
   const before = firstEarly < 0 ? 0 : weight(main.slice(base.m, firstEarly));
-  const eRem = before > 0 ? weight(early.slice(base.e)) : 0;
+  const eRem = weight(early.slice(base.e));
+  // Early pages still unread after the main route arrives are spread over the rest of the round.
+  const side = before || weight(main.slice(base.m));
   const rem = weight(main.slice(base.m)) + eRem;
   const quota = daysLeft > 0 ? (rem * Math.min(v, daysLeft)) / daysLeft : 0;
-  const eQuota = eRem ? (quota * eRem) / (eRem + before) : 0;
+  const eQuota = eRem ? (quota * eRem) / (eRem + side) : 0;
   return {
     main, early, daysLeft,
     m: take(main, base.m, quota - eQuota),
