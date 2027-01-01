@@ -30,14 +30,16 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Version 1.4.2 (versionCode 10): chunk 3 part 2b. Main book and Early reading are tasks: today's range and pages read from the planner, a tick marks the whole range, each can be turned off. Partial reading is still entered with Stop today on the planner card. Commit `49418bb`, 50 tests, build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53151740343 ; not checked in a browser or on a phone.
 - Version 1.4.3 (versionCode 11): chunk 3 part 2c. Own numeric tasks can count pages, questions or cards (`unit` on the task, `unitOf` in `day-tasks.ts`); MCQ is always questions, Rapid Review always pages. Old numeric tasks stay without a unit. Commit `c4a607a`, type-check, 51 tests and web build passed, adding a cards task checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53152537088 Not tested on a phone.
 - Version 1.5.0 (versionCode 12): chunk 4, time estimator (`src/lib/meridian/time.ts`). Guesses are editable under Edit tasks; actual minutes are entered once a task is done (reading: once any page is read) and stored in the planner's `times` by task, book and round. Commit `7535be7`, type-check, 52 tests and web build passed, reading and MCQ time entry checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53153168493 Not tested on a phone.
-- Next: chunk 5, Today.
+- Version 1.6.0 (versionCode 13): chunk 5, Today. A round that runs out asks: add study days, or skip the rest and start the next round. "Earlier days and undo" on the planner card logs reading for a missed day (up to 7 back, not before a later entry) and undoes a logged day and everything after it. The card shows days ahead or behind. Commit `2ab3a08`, type-check, 57 tests and web build passed, overrun, add-day and undo flows checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53153815092 Not tested on a phone.
+- Ahead/behind is measured from `anchor` in the planner state (reset when the position or round is set by hand, a round is started or days are added; for older data, the last study day before the update). The day log is `log` (last 60 days with reading).
+- Next: chunk 6.
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
 3. Tasks: done.
 4. Time estimator: done.
-5. Today: round overrun, undo and missed days, days ahead or behind.
+5. Today: done.
 6. Three tabs, calm style, Progress tab, widget and notification, tests.
 
 - Progress is stored as last page read per book id. Old page-count positions are converted on load (`upgrade` in `planner.ts`).
@@ -95,7 +97,7 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] Hard pages count 1.5 (editable)
 - [x] A range continues into the next book
 - [x] Behind: daily pages go up. Ahead: down
-- [ ] Round's days run out with pages left: ask me what to do (partly: only says to raise the days)
+- [x] Round's days run out with pages left: ask me what to do
 
 ### Early reading
 - [x] One book at a time, plus early-reading books beside the main route from day 1; done when the main route reaches the first of them; read again in normal turn
@@ -114,8 +116,8 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] Countdown, "Round 1 of 3", page ranges, estimated time
 - [x] "Done" or "Stop today" (last page read, main and early); new pace shown at once
 - [x] Today's range stays fixed; new pace from next day
-- [ ] Undo or correct an entry; log a missed day (partly: undo today only)
-- [ ] Days ahead or behind
+- [x] Undo or correct an entry; log a missed day
+- [x] Days ahead or behind
 
 ### Other
 - [ ] Progress tab: per round and book, expected finish date at real pace
