@@ -23,14 +23,14 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Raise `versionCode` and `versionName` for each APK.
 
 ## Current state
-- Version 1.1.0, commit `2bc9773`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53142089448
-- The owner has **not confirmed** that 1.0.1 or 1.1.0 installs and keeps old data. Ask.
+- Version 1.1.1, commit `34623be`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53142944810
+- The owner has **not confirmed** that any build from 1.0.1 to 1.1.1 installs and keeps old data. Ask.
 - Nothing has been tested on a phone.
 - The planner is `src/lib/meridian/planner.ts` (logic), `planner.test.ts` and `src/components/meridian/planner-card.tsx` (shown on Today).
+- Early pages still unread when the main route reaches the early books are spread over the rest of the round.
 - Original order: fix build, wait for install check, Today mockup, then the rest. The mockup was never made. The owner then said "Do the things I asked", and building started.
 
 ## Fix first
-- [ ] If the main route reaches the first early book while early pages remain, those pages drop out and the round can never finish (screen shows "Rest day").
 - [ ] Positions are page counts, so editing or reordering books mid-round moves the current page. Store book + page.
 - [ ] "Stop today" with a page that isn't found silently resets today. Show an error.
 - [ ] Persian digits are not accepted in dates and numbers.
