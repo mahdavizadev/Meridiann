@@ -19,7 +19,7 @@ function upcomingDays(state: Data, today: string) {
     const tasks = state.dailyTasks.map((task) => task.goal && task.type === "numeric"
       ? { ...task, target: Math.max(1, goalPace(task.goal, task.id, state.taskProgressByDate, date).target) }
       : task);
-    const rows = widgetRows(tasksFor(tasks, usePlanner.getState().s.plan, date), state.taskProgressByDate?.[date] ?? {});
+    const rows = widgetRows(tasksFor(tasks, usePlanner.getState().s, date), state.taskProgressByDate?.[date] ?? {});
     return [date, { made: today, tasks: widgetTaskLines(rows) || "No tasks enabled for today.", total: rows.length }];
   }));
 }
@@ -28,7 +28,7 @@ export async function syncMeridianWidget(state: Data = useMeridian.getState()): 
   if (!Capacitor.isNativePlatform()) return;
   const now = new Date();
   const today = taskDay(usePlanner.getState().s.plan, now);
-  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s.plan, today), state.taskProgressByDate?.[today] ?? {});
+  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s, today), state.taskProgressByDate?.[today] ?? {});
   const picked = state.active ? null : pickMessage(pickContext(state, now));
   const message = state.active?.text || picked?.text || "Choose the next useful step.";
   const category = state.active ? CATEGORY_LABEL[state.active.category] : "A thought to carry";

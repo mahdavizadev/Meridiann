@@ -56,6 +56,8 @@ export interface DailyTask {
   target?: number;
   /** Number added or subtracted by the task's quick controls. */
   step?: number;
+  /** Today's page range; filled in for the reading tasks, never set by hand. */
+  detail?: string;
 }
 
 export interface TaskSnapshot {
@@ -158,7 +160,8 @@ const initial: Data = {
   logs: [],
   checkIns: [],
   dailyTasks: [
-    { id: "main-book", title: "Main book", enabled: false, type: "checkbox" },
+    { id: "main-book", title: "Main book", enabled: true, type: "numeric" },
+    { id: "early-reading", title: "Early reading", enabled: true, type: "numeric" },
     { id: "mcq", title: "MCQ", enabled: false, type: "numeric", target: 50 },
     { id: "rapid-review", title: "Rapid Review Sheet", enabled: false, type: "numeric", target: 20 },
     { id: "exam", title: "Exam", enabled: true, type: "checkbox" },

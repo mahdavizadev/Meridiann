@@ -3,6 +3,7 @@ import { useMeridian, type DailyTask } from "@/lib/meridian/store";
 import { goalPace } from "@/lib/meridian/goal";
 import { addDays, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
+import { READING, isReading, reading, setReading } from "@/lib/meridian/planner";
 import { taskDay, tasksFor } from "@/lib/meridian/day-tasks";
 import { usePlanner } from "./planner-store";
 import { JalaliDateField } from "./ui";
@@ -54,8 +55,9 @@ export function DailyTaskTracker({ date }: { date: string }) {
   const tasks = useMeridian((s) => s.dailyTasks);
   const progressByDate = useMeridian((s) => s.taskProgressByDate);
   const patch = useMeridian((s) => s.patch);
-  const plan = usePlanner((p) => p.s.plan);
-  const enabled = tasksFor(tasks, plan, date).filter((task) => task.enabled);
+  const planner = usePlanner((p) => p.s);
+  const savePlanner = usePlanner((p) => p.save);
+  const enabled = tasksFor(tasks, planner, date).filter((task) => task.enabled);
   const progress = progressByDate[date] ?? {};
 
   function update(taskId: string, value: number) {
@@ -88,6 +90,21 @@ export function DailyTaskTracker({ date }: { date: string }) {
       </div>
       <div className="mt-2 grid grid-cols-1 content-start">
         {enabled.map((task) => {
+          if (isReading(task.id)) {
+            const id = task.id;
+            const { list, read } = reading(planner, id, date);
+            const complete = read >= list.length;
+            return (
+              <label key={id} className="mb-2 flex w-full min-w-0 items-center gap-3 rounded-card border border-line bg-bg p-3 last:mb-0">
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</span>
+                  <span className="mt-1 block text-sm text-fg">{task.detail}</span>
+                  <span className="mt-1 block text-[10px] text-muted">{read} of {list.length} pages</span>
+                </span>
+                <input type="checkbox" aria-label={`Complete ${task.title}`} className="size-5 shrink-0 accent-[var(--accent)]" checked={complete} onChange={(event) => savePlanner(setReading(planner, id, date, event.target.checked))} />
+              </label>
+            );
+          }
           const value = progress[task.id] ?? 0;
           const complete = task.type === "checkbox" ? value >= 1 : value >= (task.target ?? 100);
           return (
@@ -140,10 +157,22 @@ export function useGoalPacing() {
     const timer = window.setInterval(() => setToday(taskDay(plan)), 30000);
     return () => window.clearInterval(timer);
   }, [plan]);
+  // Copy pages read into the day's progress, so widget, notification and charts see it.
+  const planner = usePlanner((p) => p.s);
+  useEffect(() => {
+    const all = useMeridian.getState().taskProgressByDate;
+    const next = { ...all[today] };
+    for (const id of Object.keys(READING)) {
+      if (!isReading(id)) continue;
+      const { list, read } = reading(planner, id, today);
+      if (list.length) next[id] = read;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(all[today] ?? {})) patch({ taskProgressByDate: { ...all, [today]: next } });
+  }, [planner, today, progress, patch]);
   useEffect(() => {
     let changed = false;
     const next = tasks.map((task) => {
-      if (!task.goal || task.type !== "numeric") return task;
+      if (!task.goal || task.type !== "numeric" || isReading(task.id)) return task;
       const target = Math.max(1, goalPace(task.goal, task.id, progress, today).target);
       if (target === task.target) return task;
       changed = true;
@@ -213,7 +242,8 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
               </label>
             </div>
             {task.id === "exam" ? <p className="mt-1 text-xs text-muted">Shows by itself on mock exam days.</p> : null}
-            {task.enabled && task.id !== "exam" ? (
+            {isReading(task.id) ? <p className="mt-1 text-xs text-muted">Pages come from your book plan.</p> : null}
+            {task.enabled && task.id !== "exam" && !isReading(task.id) ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-xs text-muted">Tracking type
                   <select value={task.type} onChange={(event) => update(task.id, { type: event.target.value as DailyTask["type"] })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">

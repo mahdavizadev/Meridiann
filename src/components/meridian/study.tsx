@@ -7,8 +7,8 @@ import { DailyTaskSettings, DailyTaskTracker } from "./tasks";
 
 export function Study() {
   const [now, setNow] = useState(() => new Date());
-  const plan = usePlanner((p) => p.s.plan);
-  const today = taskDay(plan, now);
+  const planner = usePlanner((p) => p.s);
+  const today = taskDay(planner.plan, now);
   const logs = useMeridian((s) => s.logs);
   const tasks = useMeridian((s) => s.dailyTasks);
   const plans = useMeridian((s) => s.taskPlanByDate);
@@ -19,7 +19,7 @@ export function Study() {
   const [hours, setHours] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const enabled = useMemo(() => tasksFor(tasks, plan, today).filter((task) => task.enabled), [tasks, plan, today]);
+  const enabled = useMemo(() => tasksFor(tasks, planner, today).filter((task) => task.enabled), [tasks, planner, today]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60000);
@@ -41,7 +41,7 @@ export function Study() {
 
   useEffect(() => {
     // Drop tasks that today's mark removes (a rest or mock day changed after the snapshot).
-    const gone = new Set(tasks.filter((task) => !tasksFor(tasks, plan, today).some((item) => item.id === task.id)).map((task) => task.id));
+    const gone = new Set(tasks.filter((task) => !tasksFor(tasks, planner, today).some((item) => item.id === task.id)).map((task) => task.id));
     const byId = new Map((plans[today] ?? []).filter((task) => !gone.has(task.id)).map((task) => [task.id, task]));
     for (const { id, title, type, target } of enabled) byId.set(id, { id, title, type, target });
     const next = [...byId.values()];
@@ -49,7 +49,7 @@ export function Study() {
     if (JSON.stringify(previous) !== JSON.stringify(next)) {
       patch({ taskPlanByDate: { ...useMeridian.getState().taskPlanByDate, [today]: next } });
     }
-  }, [today, tasks, plan, enabled, plans, patch]);
+  }, [today, tasks, planner, enabled, plans, patch]);
 
   function saveStudyHours() {
     const value = hours.trim() === "" ? 0 : Number(hours);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
+import { reading, setReading, dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
 import { taskDay, tasksFor, upgradeTasks } from "./day-tasks.ts";
 
 test("Jalali round trip", () => assert.equal(toJalali(fromJalali("1405/10/11")), "1405/10/11"));
@@ -100,7 +100,7 @@ test("task amounts follow the study day; Exam shows on mock days only", () => {
   const tasks = upgradeTasks([{ id: "mcq", title: "MCQ", enabled: true, type: "checkbox", target: 100 }]);
   const plan = { start: "2027-01-01", rounds: [10], days: "", hard: 1.5, books: [], marks: {
     "2027-01-02": { v: 0.5 as const, mock: false }, "2027-01-03": { v: 0 as const, mock: true } } };
-  const on = (date: string) => tasksFor(tasks, plan, date).map((t) => [t.id, t.target]);
+  const on = (date: string) => tasksFor(tasks, { plan, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date } }, date).map((t) => [t.id, t.target]);
   assert.deepEqual(on("2027-01-01"), [["mcq", 50]]);
   assert.deepEqual(on("2027-01-02"), [["mcq", 25]]);
   assert.deepEqual(on("2027-01-03"), [["exam", undefined]]);
@@ -111,7 +111,7 @@ test("old task lists are upgraded once and keep every task", () => {
     { id: "anki-due", title: "Anki – Due", enabled: true, type: "checkbox" },
     { id: "rapid-review", title: "Rapid Review", enabled: true, type: "numeric", target: 35 },
   ]);
-  assert.deepEqual(once.map((t) => [t.id, t.title, t.target]), [["anki-due", "Anki – Due", undefined], ["rapid-review", "Rapid Review Sheet", 35], ["exam", "Exam", undefined]]);
+  assert.deepEqual(once.map((t) => [t.id, t.title, t.target]), [["main-book", "Main book", undefined], ["early-reading", "Early reading", undefined], ["anki-due", "Anki – Due", undefined], ["rapid-review", "Rapid Review Sheet", 35], ["exam", "Exam", undefined]]);
   assert.equal(upgradeTasks(once), once);
 });
 
@@ -120,4 +120,14 @@ test("the task day changes at the chosen day start, not at midnight", () => {
   assert.equal(taskDay(plan, new Date(2027, 0, 2, 2, 59)), "2027-01-01");
   assert.equal(taskDay(plan, new Date(2027, 0, 2, 3, 0)), "2027-01-02");
   assert.equal(taskDay({ ...plan, dayStart: undefined }, new Date(2027, 0, 2, 1, 0)), "2027-01-01");
+});
+
+test("reading tasks take today's range from the book plan and can be ticked and unticked", () => {
+  const plan = { start: "2027-01-01", rounds: [10], days: "", hard: 1.5, books: [{ id: "a", name: "A", first: 1, last: 100, skip: "", hard: false, early: false }] };
+  const s = { plan, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } };
+  const tasks = upgradeTasks([{ id: "main-book", title: "Main book", enabled: false, type: "checkbox" }]);
+  assert.deepEqual(tasksFor(tasks, s, "2027-01-01").map((t) => [t.id, t.enabled, t.target, t.detail]), [["main-book", true, 10, "A 1–10"]]);
+  const done = setReading(s, "main-book", "2027-01-01", true);
+  assert.equal(reading(done, "main-book", "2027-01-01").read, 10);
+  assert.equal(reading(setReading(done, "main-book", "2027-01-01", false), "main-book", "2027-01-01").read, 0);
 });

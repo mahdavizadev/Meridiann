@@ -143,3 +143,19 @@ export function label(list: Page[], from: number, to: number) {
   }
   return parts.map((x) => `${x.book} ${x.a}–${x.z}`).join(" · ");
 }
+
+/** Task-list ids of the two reading tasks, with the planner track each one follows. */
+export const READING = { "main-book": "m", "early-reading": "e" } as const;
+export const isReading = (id: string): id is keyof typeof READING => id in READING;
+const dayBase = (s: State, date: string) => (s.base.date === date ? s.base : { ...s.pos, date });
+/** Today's range for one reading task and how many of its pages are read. */
+export function reading(s: State, id: keyof typeof READING, date: string) {
+  const t = today(s.plan, s.round, dayBase(s, date), date);
+  const list = READING[id] === "m" ? t.main : t.early;
+  return { list, read: list.length - unread(list, s.pos[READING[id]]).length };
+}
+/** Marks today's whole range of one reading task as read, or takes today's reading back. */
+export function setReading(s: State, id: keyof typeof READING, date: string, done: boolean): State {
+  const track = READING[id], base = dayBase(s, date);
+  return { ...s, base, pos: { ...s.pos, [track]: done ? readThrough(base[track], reading(s, id, date).list) : base[track] } };
+}

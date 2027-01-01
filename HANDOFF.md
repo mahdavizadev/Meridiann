@@ -27,12 +27,13 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Passed type-check, 48 tests, the web build and a headless browser check. Not tested on a phone.
 - Per-day task logic is `tasksFor` and `upgradeTasks` in `src/lib/meridian/day-tasks.ts`. A task's `target` is the full-day amount.
 - Version 1.4.1 (versionCode 9): chunk 3 part 2a, task day changes at the chosen day start (tasks, study log, 7-day chart, widget, notification, Android day receiver). Commit `44819c8`, 49 tests, build passed (Java compiled): https://github.com/mahdavizadev/Meridiann/actions/runs/53151085733 Not tested on a phone. The check-in streak and message alarms still use the calendar day.
-- Next: second half of chunk 3, one part per chat: 2b main book and early reading as items in the task list; 2c own tasks with units (pages, questions, cards).
+- Version 1.4.2 (versionCode 10): chunk 3 part 2b. Main book and Early reading are tasks: today's range and pages read from the planner, a tick marks the whole range, each can be turned off. Partial reading is still entered with Stop today on the planner card. 50 tests, type-check and web build passed; not checked in a browser or on a phone.
+- Next: part 2c: own tasks with units (pages, questions, cards).
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
-3. Tasks: first half and part 2a done; 2b and 2c left.
+3. Tasks: first half, 2a and 2b done; 2c left.
 4. Time estimator.
 5. Today: round overrun, undo and missed days, days ahead or behind.
 6. Three tabs, calm style, Progress tab, widget and notification, tests.
@@ -79,8 +80,8 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] Available study hours per day
 
 ### Tasks (replace the default list, keep old records)
-- [ ] Main book (pages, set by planner) (partly: on planner card only)
-- [ ] Early reading (pages, set by planner) (partly: same)
+- [x] Main book (pages, set by planner)
+- [x] Early reading (pages, set by planner)
 - [x] MCQ (questions, I set the daily amount)
 - [x] Exam (appears automatically on mock exam days)
 - [x] Rapid Review Sheet (pages, I set the daily amount)

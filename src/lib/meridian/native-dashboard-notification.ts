@@ -16,7 +16,7 @@ export function syncMeridianDashboardNotification(state: Data = useMeridian.getS
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
   const now = new Date();
   const today = taskDay(usePlanner.getState().s.plan, now);
-  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s.plan, today), state.taskProgressByDate?.[today] ?? {});
+  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s, today), state.taskProgressByDate?.[today] ?? {});
   const picked = state.active ? null : pickMessage(pickContext(state, now));
   const message = state.active?.text || picked?.text || "Choose the next useful step.";
   const category = state.active ? CATEGORY_LABEL[state.active.category] : picked ? CATEGORY_LABEL[picked.category] : "A thought to carry";
