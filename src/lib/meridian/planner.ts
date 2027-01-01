@@ -10,9 +10,16 @@ export type Plan = { books: Book[]; start: string; exam?: string; rounds: number
   earlyOn?: boolean[];
   /** Own guesses of minutes per unit; see time.ts. */
   speeds?: Record<string, number>;
+  /** Days of the final review, which always comes after the last round; missing means none. */
+  final?: number;
+  /** 2 once the plan of 12 Dey 1405 has been applied. */
+  v?: number;
 };
-export type Mark = { v: 0 | 0.5 | 1; mock: boolean };
+export type Mark = { v: 0 | 0.5 | 1; mock: boolean; name?: string };
 export const earlyIn = (plan: Plan, round: number) => plan.earlyOn?.[round] ?? round === 0;
+export const isFinal = (plan: Plan, round: number) => Boolean(plan.final) && round === plan.rounds.length;
+/** The rounds plus the final review. */
+export const roundCount = (plan: Plan) => plan.rounds.length + (plan.final ? 1 : 0);
 /** Last page read in each book, by book id. Survives reordering and editing books. */
 export type Done = Record<string, number>;
 export type Pos = { m: Done; e: Done };
@@ -80,6 +87,22 @@ function dayMarks(text: string): Record<string, Mark> {
   return Object.fromEntries(Object.entries(dayValues(text)).map(([d, v]) => [d, { v: v <= 0 ? 0 : v < 1 ? 0.5 : 1, mock: false }]));
 }
 const weight = (list: Page[]) => list.reduce((s, p) => s + p.w, 0);
+/**
+ * A round's fixed calendar dates: it starts on `start` and is over on `end` (not part of it). Reading stops at `readEnd`,
+ * which in the final review is one day earlier: its last day is for the hard books and the Rapid Review Sheet.
+ */
+export function roundDates(plan: Plan, round: number) {
+  const start = add(plan.start, plan.rounds.slice(0, round).reduce((a, b) => a + b, 0));
+  const final = isFinal(plan, round);
+  const end = add(start, final ? plan.final! : (plan.rounds[round] ?? 0));
+  return { start, end, readEnd: final ? add(end, -1) : end };
+}
+/** Study days from `from` up to, not including, `to`. */
+function studyDays(values: Record<string, number>, from: string, to: string) {
+  let n = 0;
+  for (let d = from; d < to; d = add(d, 1)) n += values[d] ?? 1;
+  return n;
+}
 function take(list: Page[], from: number, quota: number) {
   let to = from, sum = 0;
   while (to < list.length && sum + list[to]!.w / 2 <= quota) sum += list[to++]!.w;
@@ -96,10 +119,8 @@ export function today(plan: Plan, round: number, base: Pos, date: string) {
   const mainLeft = unread(all, base.m);
   const earlyLeft = earlyIn(plan, round) ? unread(pages(plan, true), base.e) : [];
   const values = markValues(plan);
-  const total = plan.rounds.slice(0, round + 1).reduce((a, b) => a + b, 0);
-  let used = 0;
-  for (let d = plan.start; d < date; d = add(d, 1)) used += values[d] ?? 1;
-  const daysLeft = total - used;
+  const { end, readEnd } = roundDates(plan, round);
+  const daysLeft = studyDays(values, date < plan.start ? plan.start : date, readEnd);
   const v = date < plan.start ? 0 : (values[date] ?? 1);
   const firstEarly = all.findIndex((p) => p.early);
   const before = firstEarly < 0 ? 0 : weight(unread(all.slice(0, firstEarly), base.m));
@@ -114,6 +135,10 @@ export function today(plan: Plan, round: number, base: Pos, date: string) {
     main,
     early: earlyLeft.slice(0, take(earlyLeft, 0, eQuota)),
     mainLeft, earlyLeft, daysLeft,
+    /** The round's reading dates have passed. */
+    over: date >= readEnd,
+    /** The last day of the final review. */
+    lastDay: isFinal(plan, round) && date >= readEnd && date < end,
     minutes: Math.round(weight(main) * (round ? 2.5 : 4) + eQuota * 4),
   };
 }
@@ -224,10 +249,13 @@ export function logDay(s: State, date: string, day: string, track: "m" | "e", id
 export const setPosition = (s: State, date: string, pos: Pos, round: number): State =>
   ({ ...s, round, pos, base: { ...pos, date }, anchor: { ...pos, date }, log: [] });
 
-/** The round ran out of days: give it `days` study days counting today. */
+/** The round ran out of days: give it `days` study days counting today. Later rounds move back. */
 export function extendRound(s: State, date: string, days: number): State {
-  const left = today(s.plan, s.round, dayBase(s, date), date).daysLeft;
-  const rounds = s.plan.rounds.map((n, i) => (i === s.round ? n + days - left : n));
+  const values = markValues(s.plan);
+  let end = date;
+  for (let sum = 0; sum < days; end = add(end, 1)) sum += values[end] ?? 1;
+  const length = Math.round((Date.parse(end) - Date.parse(roundDates(s.plan, s.round).start)) / 864e5);
+  const rounds = s.plan.rounds.map((n, i) => (i === s.round ? length : n));
   return { ...s, plan: { ...s.plan, rounds }, anchor: { ...both(s.pos), date } };
 }
 
@@ -235,12 +263,12 @@ export function extendRound(s: State, date: string, days: number): State {
 export function paceDays(s: State, date: string): number | null {
   const { plan, round } = s;
   const values = markValues(plan);
-  const used = (to: string) => { let n = 0; for (let d = plan.start; d < to; d = add(d, 1)) n += values[d] ?? 1; return n; };
+  const used = (to: string) => studyDays(values, plan.start, to);
   const left = (p: Pos) => weight(unread(pages(plan), p.m)) + (earlyIn(plan, round) ? weight(unread(pages(plan, true), p.e)) : 0);
-  const prior = plan.rounds.slice(0, round).reduce((a, b) => a + b, 0);
+  const { start: first, readEnd } = roundDates(plan, round);
   const anchor = s.anchor ?? { date: "", m: {}, e: {} };
-  const from = anchor.date ? used(anchor.date) : prior;
-  const span = prior + (plan.rounds[round] ?? 0) - from;
+  const from = used(anchor.date || first);
+  const span = used(readEnd) - from;
   const start = left(anchor);
   if (span <= 0 || !start) return null;
   const perDay = start / span;

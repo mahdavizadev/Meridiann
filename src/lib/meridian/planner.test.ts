@@ -2,7 +2,9 @@ import { entered, logTime, pageMinutes, rate } from "./time.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { progress } from "./progress.ts";
-import { reading, setReading, dayValues, markValues, studyDay, fromJalali, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
+import { reading, setReading, dayValues, markValues, studyDay, fromJalali, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade, isFinal, roundCount, roundDates } from "./planner.ts";
+import { EXAM_DATE, startOver } from "./new-plan.ts";
+import { MY_BOOKS } from "./my-books.ts";
 import { taskDay, tasksFor, upgradeTasks } from "./day-tasks.ts";
 
 test("Jalali round trip", () => assert.equal(toJalali(fromJalali("1405/10/11")), "1405/10/11"));
@@ -80,7 +82,7 @@ test("old day lines become marks; unmarked days stay whole", () => {
   const { plan } = upgrade(old);
   assert.deepEqual(markValues(plan), { "2027-01-02": 0.5, "2027-01-03": 0 });
   assert.equal(today(plan, 0, { m: {}, e: {} }, "2027-01-03").main.length, 0);
-  assert.equal(today(plan, 0, { m: {}, e: {} }, "2027-01-01").daysLeft, 60);
+  assert.equal(today(plan, 0, { m: {}, e: {} }, "2027-01-01").daysLeft, 58.5); // rounds end on fixed dates
 });
 
 test("early reading can be switched per round", () => {
@@ -224,4 +226,47 @@ test("half days halve my amounts; rest days drop them", () => {
   const s = { plan, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } };
   const mcq = [{ id: "mcq", title: "MCQ", enabled: true, type: "numeric" as const, target: 51 }];
   assert.deepEqual(["2027-01-01", "2027-01-02", "2027-01-03"].map((d) => tasksFor(mcq, s, d)[0]?.target), [51, 26, undefined]);
+});
+
+const restarted = () => startOver({ plan: { books: MY_BOOKS, start: "2026-01-01", rounds: [60], days: "", hard: 1.5 }, round: 0, pos: { m: { "my-1": 50 }, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } }, "2027-01-01");
+
+test("new plan: round dates, final review and restart", () => {
+  const s = restarted();
+  const range = (i: number) => { const d = roundDates(s.plan, i); return [toJalali(d.start), toJalali(new Date(Date.parse(d.end) - 864e5).toISOString().slice(0, 10))]; };
+  assert.deepEqual([0, 1, 2, 3].map(range), [["1405/10/12", "1405/12/03"], ["1405/12/04", "1406/01/05"], ["1406/01/06", "1406/02/01"], ["1406/02/02", "1406/02/08"]]);
+  assert.equal(toJalali(EXAM_DATE), "1406/02/09");
+  assert.deepEqual(s.pos, { m: {}, e: {} });
+  assert.deepEqual(s.plan.books.filter((b) => b.early).map((b) => b.name), ["پاتو", "روان", "ارتوپدی"]);
+  assert.equal(startOver(s, "2027-02-01"), s);
+  assert.equal(markValues(s.plan)[fromJalali("1405/11/01")], 0.5);
+});
+
+test("each round finishes inside its fixed dates, early books in round 1 only", () => {
+  const { plan } = restarted();
+  for (let round = 0; round < roundCount(plan); round++) {
+    const { start, readEnd } = roundDates(plan, round);
+    let pos = { m: {}, e: {} };
+    for (let d = start; d < readEnd; d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)) {
+      const t = today(plan, round, pos, d);
+      if (round) assert.equal(t.early.length, 0);
+      pos = { m: readThrough(pos.m, t.main), e: readThrough(pos.e, t.early) };
+    }
+    assert.equal(unread(pages(plan), pos.m).length, 0, `round ${round + 1}`);
+    if (!round) assert.equal(unread(pages(plan, true), pos.e).length, 0);
+  }
+});
+
+test("final review: six reading days, then a last day without a range", () => {
+  const { plan } = restarted();
+  const six = today(plan, 3, { m: {}, e: {} }, fromJalali("1406/02/02"));
+  assert.deepEqual([six.daysLeft, six.main.length, six.lastDay], [6, 1370, false]);
+  const seventh = today(plan, 3, { m: {}, e: {} }, fromJalali("1406/02/08"));
+  assert.deepEqual([seventh.main.length, seventh.lastDay], [0, true]);
+});
+
+test("an added round goes before the final review", () => {
+  const { plan } = restarted();
+  const more = { ...plan, rounds: [...plan.rounds, 5] };
+  assert.equal(isFinal(more, 3), false);
+  assert.equal(isFinal(more, 4), true);
 });

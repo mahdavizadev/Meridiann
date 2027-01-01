@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Book, type Mark, type Plan, type Pos, earlyIn, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo } from "@/lib/meridian/planner";
+import { type Book, type Mark, type Plan, type Pos, earlyIn, isFinal, roundCount, roundDates, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo } from "@/lib/meridian/planner";
 import { duration, pageMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
@@ -193,9 +193,12 @@ export function PlannerCard() {
   const leftNow = unread(all, s.pos.m).length + (earlyIn(plan, s.round) ? unread(earlyAll, s.pos.e).length : 0);
   const changed = JSON.stringify([s.pos.m, s.pos.e]) !== JSON.stringify([base.m, base.e]);
   const values = markValues(plan);
-  let room = 0;
-  for (let d = plan.start; examDate && d < examDate; d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)) room += values[d] ?? 1;
-  const need = plan.rounds.reduce((a, b) => a + b, 0);
+  const room = examDate ? Math.round((Date.parse(examDate) - Date.parse(plan.start)) / 864e5) : 0;
+  const need = plan.rounds.reduce((a, b) => a + b, 0) + (plan.final ?? 0);
+  const final = isFinal(plan, s.round);
+  const hasNext = s.round + 1 < roundCount(plan);
+  const nextName = isFinal(plan, s.round + 1) ? "the final review" : `round ${s.round + 2}`;
+  const startNext = () => restart({ m: {}, e: {} }, s.round + 1);
   const done = all.length > 0 && leftNow === 0;
   const pace = all.length && !done && date >= plan.start ? paceDays(s, date) : null;
   const addDays = () => {
@@ -203,18 +206,24 @@ export function PlannerCard() {
     if (!(n >= 1 && n <= 365)) return setError("Type how many study days, from 1 to 365.");
     setError(""); setMore(""); save(extendRound(s, date, n));
   };
-  const skipRound = () => window.confirm(`Leave ${leftNow} pages unread in this round and start round ${s.round + 2}?`) && restart({ m: {}, e: {} }, s.round + 1);
+  const skipRound = () => window.confirm(`Leave ${leftNow} pages unread in this round and start ${nextName}?`) && startNext();
 
   return (
     <section className="flex flex-col gap-2 rounded-card border border-line bg-elev p-4">
       <p className="text-sm text-muted">
-        {toJalali(date)} · Round {s.round + 1} of {plan.rounds.length}
+        {toJalali(date)} · {final ? "Final review" : `Round ${s.round + 1} of ${plan.rounds.length}`}
         {examDate ? ` · ${Math.round((Date.parse(examDate) - Date.parse(date)) / 864e5)} days to exam` : ""}
       </p>
-      {pace !== null && t.daysLeft > 0 ? <p className="text-sm">{paceText(pace)}</p> : null}
-      {!all.length ? <p>Add your books in Settings.</p> : done ? (
-        s.round + 1 < plan.rounds.length ? <button className={btn} onClick={() => restart({ m: {}, e: {} }, s.round + 1)}>Start next round</button> : <p>All rounds done.</p>
-      ) : t.daysLeft <= 0 ? (
+      {pace !== null && t.daysLeft > 0 && date >= plan.start ? <p className="text-sm">{paceText(pace)}</p> : null}
+      {!all.length ? <p>Add your books in Settings.</p> : date < plan.start ? (
+        <p>The plan starts on {toJalali(plan.start)}.</p>
+      ) : t.lastDay ? (
+        <p>Last day of the final review. Morning: the hard books. Afternoon: the 70-page sheet.{leftNow ? ` ${leftNow} pages of the reread are still unread.` : ""}</p>
+      ) : done ? (
+        hasNext ? <button className={btn} onClick={startNext}>Start {nextName}</button> : <p>All rounds done.</p>
+      ) : final && t.over ? (
+        <p>The plan has ended.</p>
+      ) : t.over ? (
         <>
           <p>This round’s days ran out with {leftNow} pages left. What do you want to do?</p>
           <div className="flex items-end gap-2">
@@ -223,7 +232,7 @@ export function PlannerCard() {
             </label>
             <button className={btn} onClick={addDays}>Add days</button>
           </div>
-          {s.round + 1 < plan.rounds.length ? <button className={btn} onClick={skipRound}>Skip the rest, start round {s.round + 2}</button> : null}
+          {hasNext ? <button className={btn} onClick={skipRound}>Skip the rest, start {nextName}</button> : null}
           {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
         </>
       ) : (
@@ -232,7 +241,7 @@ export function PlannerCard() {
           {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
           <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {duration(minutes)}</p>
           {plan.hours && minutes > plan.hours * 60 ? <p className="text-sm text-warn">Reading alone is more than your {plan.hours} h for a day.</p> : null}
-          {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day.</p> : null}
+          {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day{plan.marks[date].name ? <>: <bdi>{plan.marks[date].name}</bdi></> : "."}</p> : null}
           <div className="flex gap-2">
             <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>
             <button className={btn} onClick={() => { setError(""); save(undo(s, date, date)); }}>Undo today</button>
@@ -245,7 +254,7 @@ export function PlannerCard() {
         </>
       )}
       {all.length ? <DayLog date={date} /> : null}
-      {examDate && need > room ? <p className="text-sm">Rounds need {need} study days; only {room} fit before the exam.</p> : null}
+      {examDate && need > room ? <p className="text-sm">The plan needs {need} days; only {room} fit before the exam.</p> : null}
     </section>
   );
 }
@@ -255,15 +264,27 @@ function DayMarks({ title, mock, plan, save }: { title: string; mock: boolean; p
   const [v, setV] = useState<Mark["v"]>(mock ? 0.5 : 0);
   const marks = plan.marks ?? {};
   const remove = (d: string) => { const next = { ...marks }; delete next[d]; save({ marks: next }); };
+  const [error, setError] = useState("");
+  const move = (from: string, to: string) => {
+    if (!to || to === from) return;
+    if (marks[to]) return setError(`${toJalali(to)} is already marked. Nothing was moved.`);
+    const next = { ...marks, [to]: marks[from]! };
+    delete next[from];
+    setError(""); save({ marks: next });
+  };
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm">{title}</legend>
       {Object.entries(marks).filter(([, m]) => m.mock === mock).sort().map(([d, m]) => (
-        <div key={d} className="flex items-center justify-between gap-2 text-sm">
-          <span>{toJalali(d)} · {m.v} study day</span>
-          <button className={btn} onClick={() => remove(d)}>Remove</button>
+        <div key={d} className="flex flex-col gap-1 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span>{toJalali(d)} · {m.v} study day{m.name ? <> · <bdi>{m.name}</bdi></> : null}</span>
+            <button className={btn} onClick={() => remove(d)}>Remove</button>
+          </div>
+          {mock ? <JalaliDateField label="Move to" value={d} onSave={(to) => move(d, to)} /> : null}
         </div>
       ))}
+      {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
       <JalaliDateField label="Date (1405/10/11)" value={date} onSave={setDate} />
       <div className="flex items-end gap-2">
         <label className="block flex-1 text-xs text-muted">Study that day
@@ -328,6 +349,13 @@ export function BookPlan() {
             <Field key={i} name={`Round ${i + 1} days`} value={String(days)} save={(v) => { const n = Math.floor(num(v)); if (n > 0) setPlan({ rounds: plan.rounds.map((x, j) => (j === i ? n : x)) }); }} />
           ))}
         </div>
+        <Field name="Final review days (0 for none)" value={String(plan.final ?? 0)} save={(v) => setPlan({ final: Math.max(0, Math.floor(num(v) || 0)) })} />
+        <ul className="text-xs text-muted">
+          {Array.from({ length: roundCount(plan) }, (_, i) => {
+            const d = roundDates(plan, i);
+            return <li key={i}>{isFinal(plan, i) ? "Final review" : `Round ${i + 1}`}: {toJalali(d.start)} to {toJalali(new Date(Date.parse(d.end) - 864e5).toISOString().slice(0, 10))}</li>;
+          })}
+        </ul>
         <div className="grid grid-cols-2 gap-2">
           <button className={btn} onClick={() => setPlan({ rounds: [...plan.rounds, 30] })}>Add round</button>
           <button className={btn} disabled={plan.rounds.length <= s.round + 1} onClick={() => setPlan({ rounds: plan.rounds.slice(0, -1) })}>Remove last</button>
@@ -352,7 +380,7 @@ export function BookPlan() {
       </Section>
       {all.length ? (
         <Section title="Where you are" collapsible>
-              <Field name="Current round" value={String(s.round + 1)} save={(v) => num(v) >= 1 && restart(s.pos, Math.min(plan.rounds.length, Math.floor(num(v))) - 1)} />
+              <Field name={plan.final ? `Current round (${roundCount(plan)} is the final review)` : "Current round"} value={String(s.round + 1)} save={(v) => num(v) >= 1 && restart(s.pos, Math.min(roundCount(plan), Math.floor(num(v))) - 1)} />
               <p className="text-xs text-muted">Set counts every page before that one, in book order, as read.</p>
               <Position title="Where you are now" plan={plan} list={all} done={s.pos.m} save={(m) => restart({ ...s.pos, m }, s.round)} />
               {earlyIn(plan, s.round) && earlyAll.length ? <Position title="Early reading: where you are" plan={plan} list={earlyAll} done={s.pos.e} save={(e) => restart({ ...s.pos, e }, s.round)} /> : null}

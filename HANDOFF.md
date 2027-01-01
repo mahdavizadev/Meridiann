@@ -18,7 +18,7 @@ Where this differs from anything further down, this section wins.
 
 ### Chunks (one per chat)
 - [x] 1. Merge `modern-look` into main (approved). Find the owner's MCQ books app in their repos (may be private; do NOT make it public). Report how it stores questions, answers and stars, and how Meridian can get its data. Check that reading, MCQs and exams fit in each round. No other code.
-- [ ] 2. Rounds, final review, early reading, calendar dates.
+- [x] 2. Rounds, final review, early reading, calendar dates. (1.11.0; NOT pushed yet, see "Chunk 2 notes")
 - [ ] 3. Daily hours per task and speed estimates.
 - [ ] 4. Connect Meridian to the MCQ app (ask before changing the MCQ app).
 - [ ] 5. Daily MCQ count and carry-over.
@@ -82,6 +82,17 @@ Assumes 9.5 h; 8,222 pages (the 27 books); 23,400 questions; 3 MCQs a minute; 35
 - How much of a day does each calendar exam take?
 - OK to change MCQ Books as above (chunk 4)?
 
+## Chunk 2 notes (11 Dey 1405)
+- Version 1.11.0 (versionCode 19). **Not on GitHub and no APK yet:** the chat's push was refused ("Claude doesn't have GitHub access" for the account), with the token too. Push it first (owner connects GitHub in claude.ai, or a chat that can push applies the ZIP), then check the Actions build.
+- Rounds are now fixed calendar dates (`roundDates` in `planner.ts`): 52/31/27 days plus `final: 7`. Rest and mock days lower the study days inside a round; they no longer push its end.
+- Final review: 6 reading days over all books; day 7 only shows a text (hard books, then the 70-page sheet). Added rounds go before it.
+- One-time restart in `src/lib/meridian/new-plan.ts` (`plan.v = 2`): position and day log reset; books, own marks, tasks and time records kept; Ortho, Psychiatry, Pathology set to early; exam date 9 Ordibehesht.
+- Exams added as mock days (movable under Settings, Rest and mock days): 11/1, 12/7, 12/26, 1/7, 1/13, 1/16, 1/22, 1/28 at half a day; 2/3 and 2/4 at a full day (attending decided then). Owner confirmed 3 and 4 Ordibehesht and half a day.
+- **Fit:** the chunk 1 check left out the 1,117 early pages. With book exams R1 needs about 10 h a day (213 pages, 534 questions). Owner chose to keep all three early books and about 10 h (set hours to 10 in chunk 3).
+- For chunk 3: the time estimator still uses 4 min a page in R1 (day 1 shows about 12 h for reading alone). Replace with 35/40/50 pages an hour and 3 MCQs a minute.
+- MCQ Books' own calendar still has the old 4 rounds; not changed (ask in chunk 4).
+- Passed type-check, 65 tests, web build, headless browser check. Not tested on a phone; the Android build has not run.
+
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
 - **Update this file** after each task (status, notes, date), commit it to the repo root, and give the owner the new copy. Use `[skip ci]` for commits that only change documents.
@@ -107,7 +118,7 @@ Assumes 9.5 h; 8,222 pages (the 27 books); 23,400 questions; 3 MCQs a minute; 35
 - Version 1.8.1 (versionCode 16): the owner's 27 books (`src/lib/meridian/my-books.ts`, page 1 to the given number, none hard or early) fill the list only when it is empty. Commit `6dda048`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155105565 Not checked in a browser or on a phone.
 - Version 1.9.0 (versionCode 17): Settings tidied. All sections start closed; the book plan is split into Books (one row per book, tap to edit), Rounds (one field per round, add/remove), Study day, Rest and mock days, Where you are. Commit `f416c06`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155997615 Not checked in a browser or on a phone.
 - Version 1.10.0 (versionCode 18): visual refresh (floating tab bar, sans headings, countdown card, round checkboxes, inputs, progress bars, reading card). No logic changes. Approved and merged into main on 11 Dey 1405 (commit `33e0db1`, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53162107683). Not tested on a phone.
-- Next: chunk 2 of "New plan" (ask the open questions in "Chunk 1 report" first). The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
+- Next: push 1.11.0, then chunk 3 of "New plan". The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
 
 ## Earlier chunks (history)
 1. Data safety: done and built; waiting for the phone check.
