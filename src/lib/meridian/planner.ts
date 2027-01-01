@@ -31,6 +31,13 @@ export type State = { plan: Plan; round: number; pos: Pos; base: Pos & { date: s
   log?: Entry[];
   /** Where the current schedule began; "ahead" and "behind" are measured from here. Missing means the start date with nothing read. */
   anchor?: Pos & { date: string };
+  /** MCQ Books: own book matching, and each later round's question count; see mcq.ts. */
+  mcq?: {
+    /** MCQ Books name to Meridian book ids, only where set by hand. */
+    map?: Record<string, string[]>;
+    /** By round index: starred + unstudied questions of each MCQ book when the round began. */
+    pool?: Record<number, { date: string; books: Record<string, number> }>;
+  };
   /** Actual times entered, by "task|book|round". */
   times?: Record<string, { date: string; minutes: number; amount: number }[]> };
 

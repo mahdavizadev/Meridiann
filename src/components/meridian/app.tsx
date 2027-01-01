@@ -3,6 +3,7 @@ import { usePlanner } from "./planner-store";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { BarChart3, Home, SlidersHorizontal } from "lucide-react";
 import { useMeridian } from "@/lib/meridian/store";
+import { syncMcqPool } from "@/lib/meridian/native-mcq";
 import { syncMeridianWidget } from "@/lib/meridian/native-widget";
 import { syncMeridianDashboardNotification } from "@/lib/meridian/native-dashboard-notification";
 import { Lines } from "./lines";
@@ -40,6 +41,7 @@ function useBoot() {
       if (started) return;
       started = true;
       applyTheme();
+      void syncMcqPool();
       void syncMeridianWidget();
       void syncMeridianDashboardNotification();
       void import("@/lib/meridian/native-notifications").then((mod) => {
@@ -55,7 +57,7 @@ function useBoot() {
     const unsubWidget = useMeridian.subscribe((state) => { void syncMeridianWidget(state); });
     const unsubDashboard = useMeridian.subscribe((state) => { void syncMeridianDashboardNotification(state); });
     // Rest and mock days live in the planner and change today's tasks.
-    const unsubPlanner = usePlanner.subscribe(() => { void syncMeridianWidget(); void syncMeridianDashboardNotification(); });
+    const unsubPlanner = usePlanner.subscribe(() => { void syncMcqPool(); void syncMeridianWidget(); void syncMeridianDashboardNotification(); });
     const unsubStore = useMeridian.subscribe((state, previous) => {
       if (state.theme !== previous.theme) applyTheme();
       const active = state.active;
@@ -81,6 +83,7 @@ function useBoot() {
     const onVisible = () => {
       if (document.visibilityState === "visible") {
         useMeridian.getState().sync(new Date());
+        void syncMcqPool();
         void syncMeridianWidget();
         void syncMeridianDashboardNotification();
       }
