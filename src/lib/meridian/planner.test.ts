@@ -1,7 +1,7 @@
 import { entered, logTime, pageMinutes, rate } from "./time.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { reading, setReading, dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
+import { reading, setReading, dayValues, markValues, studyDay, fromJalali, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
 import { taskDay, tasksFor, upgradeTasks } from "./day-tasks.ts";
 
 test("Jalali round trip", () => assert.equal(toJalali(fromJalali("1405/10/11")), "1405/10/11"));
@@ -147,4 +147,56 @@ test("time: guess first, then the average of the last 7 entries per book and rou
   assert.equal(rate(s, "main-book", "b3"), 4);
   assert.equal(entered(s, "main-book", "2027-01-01"), 60);
   assert.equal(pageMinutes(s, "main-book", [{ id: "b1", book: "Cardio", page: 1, w: 1.5, early: false }]), 4.5);
+});
+
+const one = { start: "2027-01-01", rounds: [10, 10], days: "", hard: 1.5, books: [{ id: "a", name: "A", first: 1, last: 100, skip: "", hard: false, early: false }] };
+const fresh = () => ({ plan: one, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" }, log: [] }) as Parameters<typeof record>[0];
+const at = (a: number) => ({ m: { a }, e: {} });
+
+test("a logged day can be undone, with everything after it", () => {
+  let s = record(fresh(), "2027-01-01", at(10));
+  s = record(s, "2027-01-02", at(25));
+  s = record(s, "2027-01-02", at(20)); // a correction on the same day
+  assert.deepEqual(s.log!.map((e) => e.to.m.a), [10, 20]);
+  assert.deepEqual(undo(s, "2027-01-02", "2027-01-02").pos.m, { a: 10 });
+  const back = undo({ ...s, times: { "main-book|a|0": [{ date: "2027-01-01", minutes: 5, amount: 1 }], "mcq||0": [{ date: "2027-01-01", minutes: 9, amount: 1 }] } }, "2027-01-03", "2027-01-01");
+  assert.deepEqual([back.pos.m, back.base.m, back.log!.length], [{}, {}, 0]);
+  assert.deepEqual([back.times!["main-book|a|0"]!.length, back.times!["mcq||0"]!.length], [0, 1]);
+});
+
+test("a missed day is logged and today's range moves on", () => {
+  const s = record(fresh(), "2027-01-01", at(10));
+  const next = logDay(s, "2027-01-03", "2027-01-02", "m", "a", 20)!;
+  assert.deepEqual([next.pos.m, next.base.m, next.log!.map((e) => e.date)], [{ a: 20 }, { a: 20 }, ["2027-01-01", "2027-01-02"]]);
+  assert.equal(logDay(s, "2027-01-03", "2027-01-02", "m", "a", 5), null);
+  assert.equal(logDay(next, "2027-01-03", "2027-01-01", "m", "a", 30), null); // a later day is logged
+  assert.deepEqual(earlierDays(next, "2027-01-03"), ["2027-01-02"]);
+  // Today's reading stays when yesterday is added afterwards.
+  const after = logDay(record(s, "2027-01-03", at(30)), "2027-01-03", "2027-01-02", "m", "a", 20)!;
+  assert.deepEqual([after.pos.m.a, after.base.m.a, after.log!.length], [30, 20, 3]);
+});
+
+test("days ahead or behind", () => {
+  const s = fresh();
+  assert.equal(paceDays(s, "2027-01-01"), 0);
+  assert.equal(paceDays(s, "2027-01-04"), -3);
+  assert.equal(paceDays(record(s, "2027-01-01", at(10)), "2027-01-01"), 0); // today's range done
+  assert.equal(paceDays(record(s, "2027-01-01", at(30)), "2027-01-01"), 2);
+  assert.equal(paceDays(setPosition(s, "2027-01-04", at(50), 0), "2027-01-04"), 0);
+});
+
+test("an overrun round gets new days, counting today", () => {
+  const s = record(fresh(), "2027-01-01", at(40));
+  assert.ok(today(one, 0, s.pos, "2027-01-13").daysLeft <= 0);
+  const next = extendRound(s, "2027-01-13", 6);
+  const t = today(next.plan, 0, next.pos, "2027-01-13");
+  assert.deepEqual([t.daysLeft, t.main.length, next.plan.rounds[1]], [6, 10, 10]);
+  assert.equal(paceDays(next, "2027-01-13"), 0);
+});
+
+test("data from 1.5.0 is measured from its last study day", () => {
+  const { log: _log, ...old } = record(fresh(), "2027-01-05", at(50));
+  const next = upgrade(old);
+  assert.deepEqual([next.anchor!.date, next.log], ["2027-01-05", []]);
+  assert.deepEqual(upgrade(next), next);
 });

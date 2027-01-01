@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Book, type Mark, type Plan, type Pos, earlyIn, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo } from "@/lib/meridian/planner";
+import { type Book, type Mark, type Plan, type Pos, earlyIn, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo } from "@/lib/meridian/planner";
 import { duration, pageMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
@@ -48,10 +48,96 @@ function Position({ title, plan, list, done, save }: { title: string; plan: Plan
   );
 }
 
+function paceText(n: number) {
+  const days = Math.round(Math.abs(n) * 2) / 2;
+  return days === 0 ? "On schedule" : `${days} ${days <= 1 ? "day" : "days"} ${n > 0 ? "ahead" : "behind"}`;
+}
+
+/** Add reading to a day that was never logged, or take a logged day back. */
+function DayLog({ date }: { date: string }) {
+  const { s, save } = usePlanner();
+  const [day, setDay] = useState("");
+  const [track, setTrack] = useState<"m" | "e">("m");
+  const [book, setBook] = useState("");
+  const [page, setPage] = useState("");
+  const [error, setError] = useState("");
+  const { plan } = s;
+  const days = earlierDays(s, date);
+  const chosen = days.includes(day) ? day : days[0] ?? "";
+  const early = earlyIn(plan, s.round) && plan.books.some((b) => b.early);
+  const side = early ? track : "m";
+  const before = (s.log ?? []).find((e) => e.date === chosen)?.to ?? (s.base.date === date ? s.base : s.pos);
+  const left = unread(pages(plan, side === "e"), before[side]);
+  const books = plan.books.filter((b) => left.some((p) => p.id === b.id));
+  const bookId = books.some((b) => b.id === book) ? book : left[0]?.id ?? "";
+  const entries = (s.log ?? []).slice(-7).reverse();
+  const dayName = (d: string) => (d === date ? "Today" : Date.parse(date) - Date.parse(d) === 864e5 ? "Yesterday" : toJalali(d));
+  const add = () => {
+    const next = logDay(s, date, chosen, side, bookId, num(page));
+    if (!next) return setError("That page isn’t ahead in that book. Nothing was changed.");
+    setError(""); setPage(""); save(next);
+  };
+  const takeBack = (d: string) => {
+    const message = d === date ? "Undo today’s reading?" : `Undo the reading from ${toJalali(d)}? Anything logged after it is undone too.`;
+    if (window.confirm(message)) save(undo(s, date, d));
+  };
+  return (
+    <details className="text-sm">
+      <summary className="min-h-11 content-center">Earlier days and undo</summary>
+      <div className="flex flex-col gap-2">
+        {entries.map((e) => {
+          const parts = (["m", "e"] as const).map((k) => {
+            const list = unread(pages(plan, k === "e"), e.from[k]).filter((p) => p.page <= (e.to[k][p.id] ?? 0));
+            return list.length ? `${k === "e" ? "Early: " : ""}${label(list, 0, list.length)}` : "";
+          }).filter(Boolean);
+          return (
+            <div key={e.date} className="flex items-center justify-between gap-2">
+              <span>{dayName(e.date)}: {parts.join(", ") || "no pages in the current books"}</span>
+              <button className={btn} onClick={() => takeBack(e.date)}>Undo</button>
+            </div>
+          );
+        })}
+        {!entries.length ? <p className="text-muted">Nothing logged yet.</p> : null}
+        {days.length && books.length ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend>Add reading you didn’t log</legend>
+            <label className="block text-xs text-muted">Day
+              <select className={box} value={chosen} onChange={(e) => setDay(e.target.value)}>
+                {days.map((d) => <option key={d} value={d}>{dayName(d) === toJalali(d) ? toJalali(d) : `${dayName(d)} (${toJalali(d)})`}</option>)}
+              </select>
+            </label>
+            {early ? (
+              <label className="block text-xs text-muted">Reading
+                <select className={box} value={side} onChange={(e) => { setTrack(e.target.value as "m" | "e"); setBook(""); }}>
+                  <option value="m">Main</option>
+                  <option value="e">Early</option>
+                </select>
+              </label>
+            ) : null}
+            <div className="flex items-end gap-2">
+              <label className="block flex-1 text-xs text-muted">Book
+                <select className={box} value={bookId} onChange={(e) => setBook(e.target.value)}>
+                  {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              </label>
+              <label className="block w-24 text-xs text-muted">Last page read
+                <input className={box} inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} />
+              </label>
+              <button className={btn} onClick={add}>Add</button>
+            </div>
+            {error ? <p role="alert" className="text-warn">{error}</p> : null}
+          </fieldset>
+        ) : null}
+      </div>
+    </details>
+  );
+}
+
 export function PlannerCard() {
   const { s, save } = usePlanner();
   const [stop, setStop] = useState({ m: "", e: "", mBook: "", eBook: "" });
   const [error, setError] = useState("");
+  const [more, setMore] = useState("");
   const examDate = useMeridian((state) => state.examDate);
   const patch = useMeridian((state) => state.patch);
   // 1.1.x kept a second exam date here: move it into the app's one exam date.
@@ -68,8 +154,8 @@ export function PlannerCard() {
   const earlyAll = pages(plan, true);
   const t = today(plan, s.round, base, date);
   const minutes = Math.round(pageMinutes(s, "main-book", t.main) + pageMinutes(s, "early-reading", t.early));
-  const place = (pos: Pos) => { setError(""); save({ ...s, pos, base }); };
-  const restart = (pos: Pos, round: number) => save({ ...s, round, pos, base: { ...pos, date } });
+  const place = (pos: Pos) => { setError(""); save(record(s, date, pos)); };
+  const restart = (pos: Pos, round: number) => save(setPosition(s, date, pos, round));
   const booksIn = (list: typeof t.main) => plan.books.filter((b) => list.some((p) => p.id === b.id));
   const stopToday = () => {
     if (!stop.m.trim() && !stop.e.trim()) return setError("Type the last page you read.");
@@ -111,6 +197,13 @@ export function PlannerCard() {
   for (let d = plan.start; examDate && d < examDate; d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)) room += values[d] ?? 1;
   const need = plan.rounds.reduce((a, b) => a + b, 0);
   const done = all.length > 0 && leftNow === 0;
+  const pace = all.length && !done && date >= plan.start ? paceDays(s, date) : null;
+  const addDays = () => {
+    const n = Math.floor(num(more));
+    if (!(n >= 1 && n <= 365)) return setError("Type how many study days, from 1 to 365.");
+    setError(""); setMore(""); save(extendRound(s, date, n));
+  };
+  const skipRound = () => window.confirm(`Leave ${leftNow} pages unread in this round and start round ${s.round + 2}?`) && restart({ m: {}, e: {} }, s.round + 1);
 
   return (
     <section className="flex flex-col gap-2 rounded-control border border-line p-3">
@@ -118,9 +211,22 @@ export function PlannerCard() {
         {toJalali(date)} · Round {s.round + 1} of {plan.rounds.length}
         {examDate ? ` · ${Math.round((Date.parse(examDate) - Date.parse(date)) / 864e5)} days to exam` : ""}
       </p>
+      {pace !== null && t.daysLeft > 0 ? <p className="text-sm">{paceText(pace)}</p> : null}
       {!all.length ? <p>Add your books in Settings.</p> : done ? (
         s.round + 1 < plan.rounds.length ? <button className={btn} onClick={() => restart({ m: {}, e: {} }, s.round + 1)}>Start next round</button> : <p>All rounds done.</p>
-      ) : t.daysLeft <= 0 ? <p>This round’s days ran out. How many more? Raise its number in Settings, under Book plan.</p> : (
+      ) : t.daysLeft <= 0 ? (
+        <>
+          <p>This round’s days ran out with {leftNow} pages left. What do you want to do?</p>
+          <div className="flex items-end gap-2">
+            <label className="block flex-1 text-xs text-muted">More study days, counting today
+              <input className={box} inputMode="numeric" value={more} onChange={(e) => setMore(e.target.value)} />
+            </label>
+            <button className={btn} onClick={addDays}>Add days</button>
+          </div>
+          {s.round + 1 < plan.rounds.length ? <button className={btn} onClick={skipRound}>Skip the rest, start round {s.round + 2}</button> : null}
+          {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
+        </>
+      ) : (
         <>
           <p className="text-2xl">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
           {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
@@ -129,7 +235,7 @@ export function PlannerCard() {
           {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day.</p> : null}
           <div className="flex gap-2">
             <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>
-            <button className={btn} onClick={() => place({ m: base.m, e: base.e })}>Undo today</button>
+            <button className={btn} onClick={() => { setError(""); save(undo(s, date, date)); }}>Undo today</button>
           </div>
           {stopInput("m", "Last main page read", t.mainLeft)}
           {t.earlyLeft.length ? stopInput("e", "Last early page read", t.earlyLeft) : null}
@@ -138,6 +244,7 @@ export function PlannerCard() {
           {changed ? <p className="text-sm">Saved. Next pace: about {Math.ceil(leftNow / Math.max(1, t.daysLeft - (values[date] ?? 1)))} pages a day.</p> : null}
         </>
       )}
+      {all.length ? <DayLog date={date} /> : null}
       {examDate && need > room ? <p className="text-sm">Rounds need {need} study days; only {room} fit before the exam.</p> : null}
     </section>
   );
@@ -179,7 +286,7 @@ export function BookPlan() {
   const earlyAll = pages(plan, true);
   const setPlan = (p: Partial<Plan>) => save({ ...s, plan: { ...plan, ...p } });
   const setBook = (i: number, b: Partial<Book>) => setPlan({ books: plan.books.map((x, j) => (j === i ? { ...x, ...b } : x)) });
-  const restart = (pos: Pos, round: number) => save({ ...s, round, pos, base: { ...pos, date: studyDay(new Date(), plan.dayStart) } });
+  const restart = (pos: Pos, round: number) => save(setPosition(s, studyDay(new Date(), plan.dayStart), pos, round));
   return (
     <Section title="Book plan" collapsible defaultOpen>
           {plan.books.map((b, i) => (

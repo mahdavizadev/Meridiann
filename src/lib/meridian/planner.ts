@@ -17,7 +17,13 @@ export const earlyIn = (plan: Plan, round: number) => plan.earlyOn?.[round] ?? r
 export type Done = Record<string, number>;
 export type Pos = { m: Done; e: Done };
 export type Page = { id: string; book: string; page: number; w: number; early: boolean };
+/** What one study day changed: the position before it and after it. */
+export type Entry = { date: string; from: Pos; to: Pos };
 export type State = { plan: Plan; round: number; pos: Pos; base: Pos & { date: string };
+  /** Recent days with reading, oldest first; used to undo and to log missed days. */
+  log?: Entry[];
+  /** Where the current schedule began; "ahead" and "behind" are measured from here. Missing means the start date with nothing read. */
+  anchor?: Pos & { date: string };
   /** Actual times entered, by "task|book|round". */
   times?: Record<string, { date: string; minutes: number; amount: number }[]> };
 
@@ -133,6 +139,8 @@ export function upgrade(saved: any): State {
     typeof value === "number" ? readThrough({}, pages(plan, early).slice(0, value)) : value;
   return {
     ...saved,
+    // Data from before 1.6.0 has no record of its start, so the schedule is measured from its last study day.
+    ...(saved.log ? {} : { log: [], anchor: { date: saved.base.date, m: convert(saved.base.m, false), e: convert(saved.base.e, true) } }),
     plan,
     pos: { m: convert(saved.pos.m, false), e: convert(saved.pos.e, true) },
     base: { date: saved.base.date, m: convert(saved.base.m, false), e: convert(saved.base.e, true) },
@@ -161,5 +169,82 @@ export function reading(s: State, id: keyof typeof READING, date: string) {
 /** Marks today's whole range of one reading task as read, or takes today's reading back. */
 export function setReading(s: State, id: keyof typeof READING, date: string, done: boolean): State {
   const track = READING[id], base = dayBase(s, date);
-  return { ...s, base, pos: { ...s.pos, [track]: done ? readThrough(base[track], reading(s, id, date).list) : base[track] } };
+  return record(s, date, { ...s.pos, [track]: done ? readThrough(base[track], reading(s, id, date).list) : base[track] });
+}
+
+const KEPT = 60;
+const both = (p: Pos): Pos => ({ m: p.m, e: p.e });
+const sameDone = (a: Done, b: Done) => Object.keys({ ...a, ...b }).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+const samePos = (a: Pos, b: Pos) => sameDone(a.m, b.m) && sameDone(a.e, b.e);
+const furthest = (a: Done, b: Done) => Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, Math.max(a[k] ?? 0, b[k] ?? 0)]));
+
+/** Saves the position reached today and notes it in the day log. */
+export function record(s: State, date: string, pos: Pos): State {
+  const base = dayBase(s, date);
+  const log = (s.log ?? []).filter((e) => e.date !== date);
+  if (!samePos(base, pos)) log.push({ date, from: both(base), to: both(pos) });
+  return { ...s, base, pos: both(pos), log: log.slice(-KEPT) };
+}
+
+/** Takes back everything read on `day` and after it, including the reading times entered then. */
+export function undo(s: State, date: string, day: string): State {
+  const log = s.log ?? [];
+  const i = log.findIndex((e) => e.date === day);
+  const from = i >= 0 ? log[i]!.from : day === date ? both(dayBase(s, date)) : null;
+  if (!from) return s;
+  const times = s.times && Object.fromEntries(Object.entries(s.times).map(([k, list]) =>
+    [k, isReading(k.split("|")[0]!) && k.endsWith(`|${s.round}`) ? list.filter((e) => e.date < day) : list]));
+  return { ...s, times, pos: from, base: { ...from, date }, log: i >= 0 ? log.slice(0, i) : log };
+}
+
+/** Earlier days that reading can still be added to: up to a week back, never before a later entry. Newest first. */
+export function earlierDays(s: State, date: string): string[] {
+  const last = (s.log ?? []).filter((e) => e.date < date).at(-1)?.date ?? "";
+  const floor = [s.plan.start, s.anchor?.date ?? "", last].sort().at(-1)!;
+  return [1, 2, 3, 4, 5, 6, 7].map((n) => add(date, -n)).filter((d) => d >= floor);
+}
+
+/** "On that day I read up to this page." Null if the day is closed or the page isn't ahead. */
+export function logDay(s: State, date: string, day: string, track: "m" | "e", id: string, page: number): State | null {
+  if (!earlierDays(s, date).includes(day)) return null;
+  const base = dayBase(s, date);
+  const old = (s.log ?? []).find((e) => e.date === day);
+  const before = old?.to ?? both(base);
+  const read = upTo(s.plan, unread(pages(s.plan, track === "e"), before[track]), id, page);
+  if (!read) return null;
+  const to = { ...before, [track]: readThrough(before[track], read) };
+  const pos = { m: furthest(s.pos.m, to.m), e: furthest(s.pos.e, to.e) };
+  const log = (s.log ?? []).filter((e) => e.date < day);
+  log.push({ date: day, from: old?.from ?? both(base), to });
+  if (!samePos(to, pos)) log.push({ date, from: to, to: pos });
+  return { ...s, pos, base: { ...to, date }, log: log.slice(-KEPT) };
+}
+
+/** A position or round set by hand starts a fresh schedule and day log. */
+export const setPosition = (s: State, date: string, pos: Pos, round: number): State =>
+  ({ ...s, round, pos, base: { ...pos, date }, anchor: { ...pos, date }, log: [] });
+
+/** The round ran out of days: give it `days` study days counting today. */
+export function extendRound(s: State, date: string, days: number): State {
+  const left = today(s.plan, s.round, dayBase(s, date), date).daysLeft;
+  const rounds = s.plan.rounds.map((n, i) => (i === s.round ? n + days - left : n));
+  return { ...s, plan: { ...s.plan, rounds }, anchor: { ...both(s.pos), date } };
+}
+
+/** Study days ahead (+) or behind (−). Today's unread range doesn't count against you. */
+export function paceDays(s: State, date: string): number | null {
+  const { plan, round } = s;
+  const values = markValues(plan);
+  const used = (to: string) => { let n = 0; for (let d = plan.start; d < to; d = add(d, 1)) n += values[d] ?? 1; return n; };
+  const left = (p: Pos) => weight(unread(pages(plan), p.m)) + (earlyIn(plan, round) ? weight(unread(pages(plan, true), p.e)) : 0);
+  const prior = plan.rounds.slice(0, round).reduce((a, b) => a + b, 0);
+  const anchor = s.anchor ?? { date: "", m: {}, e: {} };
+  const from = anchor.date ? used(anchor.date) : prior;
+  const span = prior + (plan.rounds[round] ?? 0) - from;
+  const start = left(anchor);
+  if (span <= 0 || !start) return null;
+  const perDay = start / span;
+  const base = left(dayBase(s, date));
+  const extra = Math.max(0, (base - left(s.pos)) / perDay - (values[date] ?? 1));
+  return (start - base) / perDay - Math.max(0, used(date) - from) + extra;
 }
