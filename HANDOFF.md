@@ -28,12 +28,13 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Per-day task logic is `tasksFor` and `upgradeTasks` in `src/lib/meridian/day-tasks.ts`. A task's `target` is the full-day amount.
 - Version 1.4.1 (versionCode 9): chunk 3 part 2a, task day changes at the chosen day start (tasks, study log, 7-day chart, widget, notification, Android day receiver). Commit `44819c8`, 49 tests, build passed (Java compiled): https://github.com/mahdavizadev/Meridiann/actions/runs/53151085733 Not tested on a phone. The check-in streak and message alarms still use the calendar day.
 - Version 1.4.2 (versionCode 10): chunk 3 part 2b. Main book and Early reading are tasks: today's range and pages read from the planner, a tick marks the whole range, each can be turned off. Partial reading is still entered with Stop today on the planner card. Commit `49418bb`, 50 tests, build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53151740343 ; not checked in a browser or on a phone.
-- Next: part 2c: own tasks with units (pages, questions, cards).
+- Version 1.4.3 (versionCode 11): chunk 3 part 2c. Own numeric tasks can count pages, questions or cards (`unit` on the task, `unitOf` in `day-tasks.ts`); MCQ is always questions, Rapid Review always pages. Old numeric tasks stay without a unit. Commit `c4a607a`, type-check, 51 tests and web build passed, adding a cards task checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53152537088 Not tested on a phone.
+- Next: chunk 4, time estimator.
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
-3. Tasks: first half, 2a and 2b done; 2c left.
+3. Tasks: done.
 4. Time estimator.
 5. Today: round overrun, undo and missed days, days ahead or behind.
 6. Three tabs, calm style, Progress tab, widget and notification, tests.
@@ -85,7 +86,7 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] MCQ (questions, I set the daily amount)
 - [x] Exam (appears automatically on mock exam days)
 - [x] Rapid Review Sheet (pages, I set the daily amount)
-- [ ] My own tasks (pages, questions, cards or checkbox); any task can be turned off (partly: on/off and numbers work; no page, question or card units)
+- [x] My own tasks (pages, questions, cards or checkbox); any task can be turned off
 
 ### Calculation
 - [x] Daily pages = pages left in round ÷ study days left; half day half, 0 day none
