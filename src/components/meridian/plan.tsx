@@ -1,4 +1,9 @@
 import { DailyTaskSettings } from "./tasks";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+import { makeBackup, PLANNER_KEY, readBackup } from "@/lib/meridian/backup";
+import { toJalali } from "@/lib/meridian/planner";
 import { localDate } from "@/lib/meridian/dates";
 import { widgetRows } from "@/lib/meridian/widget-rows";
 import { useEffect, useState } from "react";
@@ -92,20 +97,34 @@ export function Plan() {
     });
   }
 
-  function exportBackup() {
-    const blob = new Blob([exportJson()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "meridian-backup.json";
-    link.click();
-    URL.revokeObjectURL(url);
+  async function exportBackup() {
+    try {
+      const text = makeBackup(exportJson(), localStorage.getItem(PLANNER_KEY));
+      const name = `meridian-backup-${toJalali(localDate()).replaceAll("/", "-")}.json`;
+      if (Capacitor.isNativePlatform()) {
+        // Android's web view ignores download links: write the file, then open the share sheet.
+        const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+        await Share.share({ title: name, files: [uri], dialogTitle: "Save your backup" });
+        setNotice("Check that the file was saved where you sent it.");
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setNotice("No backup was saved. Try Export again.");
+    }
   }
 
   async function onImport(file: File) {
-    const text = await file.text();
-    const error = importJson(text);
-    setNotice(error ?? "Backup restored on this device.");
+    const backup = readBackup(await file.text());
+    if ("error" in backup) return setNotice(backup.error);
+    const error = importJson(backup.data);
+    if (!error && backup.planner) localStorage.setItem(PLANNER_KEY, backup.planner);
+    setNotice(error ?? (backup.planner ? "Backup restored, with your book plan." : "Old backup restored. It has no book plan, so the one on this device was kept."));
   }
 
   async function allowNotifications() {
@@ -338,9 +357,9 @@ export function Plan() {
       </Section>
 
       <Section title="Backup" collapsible>
-        <p className="text-sm text-muted">A file on this device. Nothing is uploaded.</p>
+        <p className="text-sm text-muted">Tasks, progress, settings, messages and your book plan. Nothing is uploaded unless you send the file somewhere.</p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={exportBackup}>
+          <Button variant="outline" onClick={() => void exportBackup()}>
             Export
           </Button>
           <label className="press inline-flex min-h-11 cursor-pointer items-center rounded-control border border-line bg-elev px-4 text-sm">

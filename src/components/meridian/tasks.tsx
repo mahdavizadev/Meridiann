@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState, type InputHTMLAttributes } from "react";
 import { useMeridian, type DailyTask } from "@/lib/meridian/store";
 import { goalPace } from "@/lib/meridian/goal";
-import { addDays, formatLong, localDate, parseLocal } from "@/lib/meridian/dates";
+import { addDays, localDate, parseLocal } from "@/lib/meridian/dates";
+import { toJalali } from "@/lib/meridian/planner";
+import { JalaliDateField } from "./ui";
 import { num } from "@/lib/meridian/planner";
 import { Button, Field, Section } from "./ui";
 
@@ -41,7 +43,7 @@ function GoalLine({ task, date }: { task: DailyTask; date: string }) {
         <>
           <p><span className="font-semibold text-fg">{p.resting ? "Rest day" : p.status}</span> · {p.covered}/{task.goal.total} · {p.over ? "deadline passed" : `${p.daysLeft} study ${p.daysLeft === 1 ? "day" : "days"} left`}</p>
           <p>{p.ifStop === null ? `Stop now: ${p.left} still left` : `Stop now: ${p.ifStop} on your next study day`}</p>
-          {p.finish ? <p>At your recent speed: done by {formatLong(p.finish)}</p> : null}
+          {p.finish ? <p>At your recent speed: done by {toJalali(p.finish)}</p> : null}
         </>
       )}
     </div>
@@ -247,13 +249,13 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
                             })}
                           </div>
                         </div>
-                        <Field label="Or pick the end date" type="date" min={task.goal.start} value={addDays(task.goal.start, task.goal.days - 1)} onChange={(event) => { const end = event.target.value; if (end >= task.goal!.start) update(task.id, { goal: { ...task.goal!, days: Math.min(3650, Math.round((parseLocal(end).getTime() - parseLocal(task.goal!.start).getTime()) / 86400000) + 1) } }); }} />
+                        <JalaliDateField label="Or type the end date (1405/10/11)" value={addDays(task.goal.start, task.goal.days - 1)} onSave={(end) => { if (end >= task.goal!.start) update(task.id, { goal: { ...task.goal!, days: Math.min(3650, Math.round((parseLocal(end).getTime() - parseLocal(task.goal!.start).getTime()) / 86400000) + 1) } }); }} />
                         <label className="flex flex-col gap-2 text-sm text-muted">Weekly ramp-up
                           <select value={task.goal.ramp ?? 0} onChange={(event) => update(task.id, { goal: { ...task.goal!, ramp: Number(event.target.value) } })} className="h-11 rounded-control border border-line bg-elev px-2 text-fg">
                             {[0, 5, 10, 20].map((n) => <option key={n} value={n}>{n ? `+${n}% a week` : "Even pace"}</option>)}
                           </select>
                         </label>
-                        <p className="col-span-2 text-xs text-muted">Counting from {task.goal.start}. The pace updates each new day.</p>
+                        <p className="col-span-2 text-xs text-muted">Counting from {toJalali(task.goal.start)}. The pace updates each new day.</p>
                       </>
                     ) : null}
                   </>

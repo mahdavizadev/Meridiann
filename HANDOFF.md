@@ -23,10 +23,19 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Raise `versionCode` and `versionName` for each APK.
 
 ## Current state
-- Version 1.1.2 (versionCode 5), commit `556de3e`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53144710234
-- It passed type-check, 40 tests, the web build and a headless browser check. Not tested on a phone.
-- Next: wait for the install check. The suggested next task is the full backup; the owner has not confirmed that.
-- The owner has **not confirmed** that any build from 1.0.1 onward installs and keeps old data. Ask.
+- Version 1.2.0 (versionCode 6): full backup and Jalali task dates (chunk 1). **Not pushed yet** (no token in that chat), so no APK build.
+- Passed type-check, 43 tests, the web build, Capacitor sync and a headless browser export/restore. Not tested on a phone.
+- New plugins: `@capacitor/filesystem`, `@capacitor/share`. Backup logic is in `src/lib/meridian/backup.ts`.
+- Next: chunk 2.
+
+## Chunks (one per chat)
+1. Data safety: done, waiting to be pushed and tried on the phone.
+2. Settings: move book plan, mock dates, rest days, day start, study hours, early-reading switch.
+3. Tasks: the six task items and scaling daily amounts.
+4. Time estimator.
+5. Today: round overrun, undo and missed days, days ahead or behind.
+6. Three tabs, calm style, Progress tab, widget and notification, tests.
+
 - Progress is stored as last page read per book id. Old page-count positions are converted on load (`upgrade` in `planner.ts`).
 - The app has one exam date (`examDate` in the `meridian` store); the planner's old one is moved there on first open of Today.
 - Nothing has been tested on a phone.
@@ -41,7 +50,7 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - [x] The planner has its own exam date, separate from the app's older one. Merge them.
 
 - [x] Setting the current page by number alone jumped to the first book with that number; now book + page
-- [ ] Still Gregorian: the task "pick the end date" box and the task "done by" date
+- [x] Task end date and "done by" date are Jalali
 
 ## Goal
 An efficient, professional, no-fuss study planner that keeps me focused. I'm preparing for the Iran residency exam.
@@ -107,7 +116,7 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 ### Other
 - [ ] Progress tab: per round and book, expected finish date at real pace
 - [ ] Widget and notification show today's page range
-- [ ] Backup export and import include books, calendar, tasks, progress (the Export button likely does nothing on Android; planner data is not in it)
+- [x] Backup export and import include books, calendar, tasks, progress (Android: share sheet; not tested on a phone)
 - [ ] Tests for all calculations (partly: Jalali and early-reading tests)
 
 ## Developer notes

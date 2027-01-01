@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { type Book, type Plan, type Pos, type State, dayValues, label, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, upgrade } from "@/lib/meridian/planner";
+import { PLANNER_KEY } from "@/lib/meridian/backup";
 import { useMeridian } from "@/lib/meridian/store";
 import { JalaliDateField } from "./ui";
 
-const KEY = "meridian-planner";
+const KEY = PLANNER_KEY;
 const box = "w-full rounded-control border border-line bg-elev p-2 text-sm";
 const btn = "min-h-11 rounded-control border border-line bg-elev px-3 text-sm";
 
