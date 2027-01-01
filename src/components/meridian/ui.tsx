@@ -22,8 +22,8 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "press inline-flex min-h-11 items-center justify-center rounded-control px-4 text-sm font-medium disabled:opacity-40",
-        variant === "primary" && "bg-accent text-accent-fg",
+        "press inline-flex min-h-11 items-center justify-center rounded-control px-4 text-sm font-semibold disabled:opacity-40",
+        variant === "primary" && "bg-accent text-accent-fg shadow-lg shadow-accent/20",
         variant === "outline" && "border border-line bg-elev text-fg",
         variant === "ghost" && "bg-transparent text-fg",
         variant === "danger" && "border border-line bg-transparent text-warn",
@@ -170,7 +170,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(option.id)}
             className={cn(
               "press min-h-11 rounded-[0.6rem] px-2 text-sm",
-              active ? "bg-elev text-fg" : "text-muted",
+              active ? "bg-accent font-semibold text-accent-fg" : "text-muted",
             )}
           >
             {option.label}
