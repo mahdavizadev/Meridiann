@@ -20,7 +20,7 @@ Where this differs from anything further down, this section wins.
 - [x] 1. Merge `modern-look` into main (approved). Find the owner's MCQ books app in their repos (may be private; do NOT make it public). Report how it stores questions, answers and stars, and how Meridian can get its data. Check that reading, MCQs and exams fit in each round. No other code.
 - [x] 2. Rounds, final review, early reading, calendar dates. (1.11.0)
 - [x] 3. Daily hours per task and speed estimates. (1.12.0)
-- [ ] 4. Connect Meridian to the MCQ app (ask before changing the MCQ app).
+- [x] 4. Connect Meridian to the MCQ app (ask before changing the MCQ app).
 - [ ] 5. Daily MCQ count and carry-over.
 - [ ] 6. Book exams, Rapid Review targets, final-week page marking.
 
@@ -117,7 +117,9 @@ Checked, no app code changed:
 - (Settled by 4a: a read-only provider, and a new calendar in MCQ Books.)
 - **4a done** (found already pushed, not recorded): MCQ Books 1.29.0, Android commit `e1be214` (`data/share/MeridianProvider.kt`), and `4e5160a` changes its calendar to three new rounds from 12 Dey 1405. APK build passed: https://github.com/mahdavizadev/Android/actions/runs/53165987976
 - **4b done:** Meridian 1.13.0 (versionCode 21), commit `1f32246`: `McqBooksPlugin.java`, `<queries>` in the manifest, Settings > MCQ Books > Read question counts (`mcq-books.tsx`). Nothing is saved yet. Type-check, 67 tests, web build and APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53167024375 The link between the two apps is not tested on a phone.
-- **Next: 4c.** Ask the owner for the names and counts shown in Settings > MCQ Books, then map them to Meridian's books and keep each book's `pool` (starred + unstudied) at the start of R2 and R3. `seen_since` is counted from the study day start.
+- **4c done:** Meridian 1.14.0 (versionCode 22), commit `1a4fdd6`. MCQ books match by name, by volumes ("name 1, 2, 3"), or by hand under Settings > MCQ Books (`matchBooks` in `mcq.ts`). In rounds 2+ each MCQ book's starred + unstudied count is saved once (`mcq.pool[round]` in the planner, keyed by MCQ name), on app start, return or planner change (`native-mcq.ts`). Setting an earlier round drops later counts. Type-check, 69 tests, web build and APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53167553144 Not seen on screen or tested on a phone.
+- The count is taken when Meridian's round is advanced (by hand), so the owner should open Meridian and start the round before doing its MCQs.
+- **Next: chunk 5.** Use `matchBooks`, `mcq.pool` (R2+) and MCQ `total` (R1, not saved yet). Phone test of the MCQ link is still pending.
 
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
