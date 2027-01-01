@@ -211,3 +211,17 @@ test("progress: finish dates follow the pace actually read", () => {
   assert.deepEqual(p.books.map((b) => b.finish), ["2027-01-10", "2027-01-20"]);
   assert.equal(p.finish, "2027-01-20");
 });
+
+test("progress: later rounds follow at the same pace", () => {
+  const plan = { start: "2027-01-01", exam: "", rounds: [20, 10], days: "", hard: 1.5, books: [{ id: "a", name: "a", first: 1, last: 100, skip: "", hard: false, early: false }] };
+  const pos = { m: { a: 20 }, e: {} };
+  const p = progress({ plan, round: 0, pos, base: { ...pos, date: "2027-01-03" } }, "2027-01-03");
+  assert.deepEqual([p.finish, p.later], ["2027-01-10", [null, "2027-01-20"]]);
+});
+
+test("half days halve my amounts; rest days drop them", () => {
+  const plan = { start: "2027-01-01", rounds: [20], days: "", hard: 1.5, books: [], marks: { "2027-01-02": { v: 0.5 as const, mock: false }, "2027-01-03": { v: 0 as const, mock: false } } };
+  const s = { plan, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } };
+  const mcq = [{ id: "mcq", title: "MCQ", enabled: true, type: "numeric" as const, target: 51 }];
+  assert.deepEqual(["2027-01-01", "2027-01-02", "2027-01-03"].map((d) => tasksFor(mcq, s, d)[0]?.target), [51, 26, undefined]);
+});

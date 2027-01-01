@@ -56,17 +56,17 @@ export function Today() {
           {notify ? <Bell className="size-4 text-accent" /> : <BellOff className="size-4" />}{notify ? "Notif on" : "Notif off"}
         </button>
         <div className="shrink-0 text-right">
-          <p className="font-serif text-2xl leading-none tabular-nums">{days == null ? "—" : days > 0 ? days : days === 0 ? "0" : "—"}</p>
+          <p className="font-serif text-5xl leading-none tabular-nums">{days == null ? "—" : days > 0 ? days : days === 0 ? "0" : "—"}</p>
           <p className="mt-1 text-[11px] text-muted">{days === 0 ? "exam day" : days != null && days > 0 ? "days remaining" : "exam date passed"}</p>
         </div>
       </header>
       <section className="shrink-0">
         <div className="rise rounded-card bg-elev px-5 py-4 shadow-lg">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">{active ? CATEGORY_LABEL[active.category] : "A note for today"}</p>
+            
             {active ? <button type="button" aria-label={favorites.includes(active.messageId) ? "Unsave line" : "Save line"} onClick={() => toggleFavorite(active.messageId)} className="press grid size-10 shrink-0 place-items-center"><Star className={cn("size-5", favorites.includes(active.messageId) ? "fill-accent text-accent" : "text-muted")} strokeWidth={1.5} /></button> : null}
           </div>
-          <p className="font-serif text-xl leading-snug tracking-tight">{active?.text ?? "Your next message will appear here. Take the next step."}</p>
+          <p className="text-sm leading-snug text-muted">{active?.text ?? "Your next message will appear here. Take the next step."}</p>
           {paused ? <Button className="mt-6 w-full" variant="outline" onClick={resume}>Resume</Button> : !active ? <Button className="mt-6 w-full" variant="outline" onClick={showOne}>Show a line now</Button> : null}
           {followUp ? <div className="mt-5 border-t border-line pt-4"><p className="text-sm leading-relaxed text-muted">{followUp.text}</p><div className="mt-3 grid grid-cols-3 gap-2"><Button variant="outline" onClick={shrinkTask}>Make smaller</Button><Button variant="outline" onClick={block25}>25-min block</Button><Button variant="ghost" onClick={dismissFollowUp}>Dismiss</Button></div><Button className="mt-2 w-full" variant="ghost" onClick={pauseToday}>Stop for tonight</Button></div> : null}
         </div>

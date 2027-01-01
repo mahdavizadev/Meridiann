@@ -34,3 +34,8 @@ test("units follow the task; MCQ and Rapid Review have fixed ones", () => {
   ], { "custom-1": 10 });
   assert.deepEqual(rows.map((row) => row.detail), ["10/80 cards", "0/50 questions", "0/20 pages", ""]);
 });
+
+test("reading rows show today's page range", () => {
+  const rows = widgetRows([{ id: "main-book", title: "Main book", enabled: true, type: "numeric", target: 32, detail: "A 1–32" }]);
+  assert.equal(rows[0]!.detail, "A 1–32 (0/32)");
+});

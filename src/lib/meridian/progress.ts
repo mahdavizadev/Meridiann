@@ -18,9 +18,9 @@ export function progress(s: State, date: string) {
   const read = left(s.anchor?.m ?? {}, s.anchor?.e ?? {}) - left(base.m, base.e);
   const pace = days > 0 && read > 0 ? read / days : 0;
 
-  const finish = (amount: number) => {
+  const finish = (amount: number, start = date) => {
     if (!pace) return null;
-    let d = date, sum = 0;
+    let d = start, sum = 0;
     for (let i = 0; i < 3650; i++, d = next(d)) {
       sum += pace * (values[d] ?? 1);
       if (sum >= amount - 1e-6) return d;
@@ -46,5 +46,12 @@ export function progress(s: State, date: string) {
 
   const total = books.reduce((a, b) => a + b.total, 0);
   const done = books.reduce((a, b) => a + b.read, 0);
-  return { books, total, read: done, finish: done < total ? finish(left(base.m, base.e)) : null };
+  const end = done < total ? finish(left(base.m, base.e)) : null;
+  // Later rounds at the same pace, one after another.
+  let last = end;
+  const later = plan.rounds.map((_, i) => {
+    if (i <= round || !last) return null;
+    return (last = finish(weigh(all) + (earlyIn(plan, i) ? weigh(pages(plan, true)) : 0), next(last)));
+  });
+  return { books, total, read: done, finish: end, later };
 }

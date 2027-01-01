@@ -44,7 +44,7 @@ export function Progress({ open }: { open: (view: "diagrams" | "lines") => void 
       ) : <p>Add your books in Settings.</p>}
       <ul className="text-sm text-muted">
         {s.plan.rounds.map((days, i) => (
-          <li key={i}>Round {i + 1}: {days} study days · {i < s.round ? "past" : i === s.round ? "current" : "to come"}</li>
+          <li key={i}>Round {i + 1}: {days} study days · {i < s.round ? "past" : i === s.round ? "current" : "to come"}{p.later[i] ? ` · ends about ${toJalali(p.later[i]!)}` : ""}</li>
         ))}
       </ul>
       <div className="grid grid-cols-2 gap-2">

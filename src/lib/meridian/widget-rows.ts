@@ -17,8 +17,10 @@ export function widgetRows(tasks: DailyTask[], progress: Record<string, number> 
     .map((task) => {
       const value = progress[task.id] ?? 0;
       if (task.type === "numeric") {
+        // The two reading tasks carry the planner's page range in `detail`.
+        const range = task.id === "main-book" || task.id === "early-reading" ? task.detail : "";
         const target = task.target ?? 100;
-        return { id: task.id, title: task.title, done: value >= target, partial: value > 0 && value < target, detail: [value + "/" + target, unitOf(task)].filter(Boolean).join(" ") };
+        return { id: task.id, title: task.title, done: value >= target, partial: value > 0 && value < target, detail: range ? range + " (" + value + "/" + target + ")" : [value + "/" + target, unitOf(task)].filter(Boolean).join(" ") };
       }
       return { id: task.id, title: task.title, done: value >= 1, partial: false, detail: "" };
     });
