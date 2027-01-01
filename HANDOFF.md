@@ -23,15 +23,15 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Raise `versionCode` and `versionName` for each APK.
 
 ## Current state
-- Version 1.3.0 (versionCode 7): chunk 2 (settings). Planner state is shared in `planner-store.ts`.
-- Passed type-check, 46 tests, the web build and a headless browser check. Not tested on a phone.
-- Plugins added in 1.2.0: `@capacitor/filesystem`, `@capacitor/share`. Backup logic is in `src/lib/meridian/backup.ts`.
-- Next: chunk 3.
+- Version 1.4.0 (versionCode 8): first half of chunk 3. Commit `9693522`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53149263164
+- Passed type-check, 48 tests, the web build and a headless browser check. Not tested on a phone.
+- Per-day task logic is `tasksFor` and `upgradeTasks` in `src/lib/meridian/day-tasks.ts`. A task's `target` is the full-day amount.
+- Next: second half of chunk 3: main book and early reading as items in the task list, own tasks with units (pages, questions, cards), and task day changing at the chosen day start instead of midnight (`localDate` in study.tsx, tasks.tsx, native-widget.ts, native-dashboard-notification.ts).
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
-3. Tasks: the six task items and scaling daily amounts.
+3. Tasks: first half done (MCQ, Rapid Review, Exam, scaling); second half next.
 4. Time estimator.
 5. Today: round overrun, undo and missed days, days ahead or behind.
 6. Three tabs, calm style, Progress tab, widget and notification, tests.
@@ -80,14 +80,14 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 ### Tasks (replace the default list, keep old records)
 - [ ] Main book (pages, set by planner) (partly: on planner card only)
 - [ ] Early reading (pages, set by planner) (partly: same)
-- [ ] MCQ (questions, I set the daily amount)
-- [ ] Exam (appears automatically on mock exam days)
-- [ ] Rapid Review Sheet (pages, I set the daily amount)
-- [ ] My own tasks (pages, questions, cards or checkbox); any task can be turned off
+- [x] MCQ (questions, I set the daily amount)
+- [x] Exam (appears automatically on mock exam days)
+- [x] Rapid Review Sheet (pages, I set the daily amount)
+- [ ] My own tasks (pages, questions, cards or checkbox); any task can be turned off (partly: on/off and numbers work; no page, question or card units)
 
 ### Calculation
 - [x] Daily pages = pages left in round ÷ study days left; half day half, 0 day none
-- [ ] Scale other daily amounts the same way
+- [x] Scale other daily amounts the same way
 - [x] Hard pages count 1.5 (editable)
 - [x] A range continues into the next book
 - [x] Behind: daily pages go up. Ahead: down
@@ -126,3 +126,4 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - `npm test` already had 8 failures in `grok-pwa-plugin` (web only).
 - The APK is built by GitHub Actions on each push to `main`. In chat sandboxes the Android build and artifact download have been blocked; check the run through the GitHub API.
 - Commit with the same author as earlier commits.
+- Old saved task lists keep every task (including the Anki ones); MCQ and Rapid Review became numeric once.
