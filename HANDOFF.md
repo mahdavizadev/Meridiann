@@ -23,13 +23,13 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Raise `versionCode` and `versionName` for each APK.
 
 ## Current state
-- Version 1.2.0 (versionCode 6): full backup and Jalali task dates (chunk 1). **Not pushed yet** (no token in that chat), so no APK build.
+- Version 1.2.0 (versionCode 6): full backup and Jalali task dates (chunk 1). Commit `9c08258`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53146418177
 - Passed type-check, 43 tests, the web build, Capacitor sync and a headless browser export/restore. Not tested on a phone.
 - New plugins: `@capacitor/filesystem`, `@capacitor/share`. Backup logic is in `src/lib/meridian/backup.ts`.
 - Next: chunk 2.
 
 ## Chunks (one per chat)
-1. Data safety: done, waiting to be pushed and tried on the phone.
+1. Data safety: done and built; waiting for the phone check.
 2. Settings: move book plan, mock dates, rest days, day start, study hours, early-reading switch.
 3. Tasks: the six task items and scaling daily amounts.
 4. Time estimator.
