@@ -1,4 +1,4 @@
-import { entered, logTime, pageMinutes, rate } from "./time.ts";
+import { available, entered, logTime, pageMinutes, rate, timePlan } from "./time.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { progress } from "./progress.ts";
@@ -138,18 +138,31 @@ test("reading tasks take today's range from the book plan and can be ticked and 
 
 test("time: guess first, then the average of the last 7 entries per book and round", () => {
   let s = { plan: { books: [], start: "2027-01-01", rounds: [10], days: "", hard: 1.5 }, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } } as Parameters<typeof logTime>[0];
-  assert.equal(rate(s, "main-book", "b1"), 4);
-  assert.equal(rate({ ...s, round: 1 }, "main-book", "b1"), 2.5);
-  assert.equal(rate(s, "mcq"), 2);
+  assert.equal(rate(s, "main-book", "b1"), 60 / 35);
+  assert.equal(rate({ ...s, round: 1 }, "main-book", "b1"), 1.5);
+  assert.equal(rate({ ...s, round: 3 }, "early-reading", "b1"), 1.2);
+  assert.equal(rate(s, "mcq"), 1 / 3);
+  assert.equal(rate({ ...s, plan: { ...s.plan, speeds: { "main-book:later": 3 } }, round: 2 }, "main-book", "b1"), 3);
   for (let i = 1; i <= 8; i++) s = logTime(s, "mcq", `2027-01-0${i}`, i === 1 ? 1000 : 30, { "": 10 });
   assert.equal(rate(s, "mcq"), 3); // the first, slow day is the eighth back
   s = logTime(s, "mcq", "2027-01-08", 100, { "": 10 }); // a correction replaces the day
   assert.equal(entered(s, "mcq", "2027-01-08"), 100);
   s = logTime(s, "main-book", "2027-01-01", 60, { b1: 10, b2: 10 });
   assert.equal(rate(s, "main-book", "b2"), 3);
-  assert.equal(rate(s, "main-book", "b3"), 4);
+  assert.equal(rate(s, "main-book", "b3"), 3); // a new book takes the pace of the others
   assert.equal(entered(s, "main-book", "2027-01-01"), 60);
   assert.equal(pageMinutes(s, "main-book", [{ id: "b1", book: "Cardio", page: 1, w: 1.5, early: false }]), 4.5);
+});
+
+test("time: the day's hours limit the tasks, and a half day has half", () => {
+  const plan = { books: [], start: "2027-01-01", rounds: [10], days: "", hard: 1.5, hours: 10, marks: { "2027-01-02": { v: 0.5 as const, mock: true } } };
+  const s = { plan } as unknown as Parameters<typeof available>[0];
+  assert.deepEqual([available(s, "2027-01-01"), available(s, "2027-01-02")], [600, 300]);
+  const day = [{ id: "main-book", minutes: 400 }, { id: "mcq", minutes: 200 }, { id: "own", minutes: 120 }];
+  assert.deepEqual(timePlan(day, 900), { "main-book": 400, mcq: 200, own: 120 }); // it fits: nothing is padded
+  assert.deepEqual(timePlan(day, 570), { "main-book": 300, mcq: 150, own: 120 }); // over: cut in proportion
+  assert.deepEqual(timePlan([{ id: "main-book", minutes: 300 }, { id: "mcq", minutes: null }], 600), { "main-book": 300, mcq: 150 });
+  assert.deepEqual(timePlan([{ id: "mcq", minutes: 10 }], 0), {});
 });
 
 const one = { start: "2027-01-01", rounds: [10, 10], days: "", hard: 1.5, books: [{ id: "a", name: "A", first: 1, last: 100, skip: "", hard: false, early: false }] };

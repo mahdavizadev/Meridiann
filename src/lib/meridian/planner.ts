@@ -4,7 +4,7 @@ export type Plan = { books: Book[]; start: string; exam?: string; rounds: number
   marks?: Record<string, Mark>;
   /** "HH:MM" when a new study day starts. */
   dayStart?: string;
-  /** Study hours available per day; 0 or missing means not set. */
+  /** Study hours available per day; 0 means not set, missing is filled with 10 on load. */
   hours?: number;
   /** Early reading on or off per round; missing means on in round 1 only. */
   earlyOn?: boolean[];

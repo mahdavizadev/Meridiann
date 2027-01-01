@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type Book, type Mark, type Plan, type Pos, earlyIn, isFinal, roundCount, roundDates, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo } from "@/lib/meridian/planner";
-import { duration, pageMinutes } from "@/lib/meridian/time";
+import { available, duration, pageMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
 import { JalaliDateField, Section } from "./ui";
@@ -240,7 +240,7 @@ export function PlannerCard() {
           <p className="text-3xl font-semibold tracking-tight">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
           {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
           <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {duration(minutes)}</p>
-          {plan.hours && minutes > plan.hours * 60 ? <p className="text-sm text-warn">Reading alone is more than your {plan.hours} h for a day.</p> : null}
+          {plan.hours && minutes > available(s, date) ? <p className="text-sm text-warn">Reading alone is more than today’s {duration(available(s, date))}.</p> : null}
           {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day{plan.marks[date].name ? <>: <bdi>{plan.marks[date].name}</bdi></> : "."}</p> : null}
           <div className="flex gap-2">
             <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>

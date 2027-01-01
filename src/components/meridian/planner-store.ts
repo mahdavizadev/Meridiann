@@ -18,9 +18,11 @@ function saved(): State | null {
 function load(): State {
   const now = studyDay(new Date());
   const old = saved() ?? { plan: { books: [], start: now, rounds: [], days: "", hard: 1.5 }, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: now } };
-  const s = startOver(seeded(old), studyDay(new Date(), old.plan.dayStart));
+  const started = startOver(seeded(old), studyDay(new Date(), old.plan.dayStart));
+  // The owner's daily hours, filled in only if never set.
+  const s = started.plan.hours === undefined ? { ...started, plan: { ...started.plan, hours: 10 } } : started;
   // Stored at once, so the restart happens only one time and the widget sees the same plan.
-  if (s.plan.v !== old.plan.v) localStorage.setItem(PLANNER_KEY, JSON.stringify(s));
+  if (s.plan.v !== old.plan.v || s.plan.hours !== old.plan.hours) localStorage.setItem(PLANNER_KEY, JSON.stringify(s));
   return s;
 }
 

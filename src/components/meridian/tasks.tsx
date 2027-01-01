@@ -5,7 +5,7 @@ import { addDays, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
 import { READING, isReading, reading, setReading } from "@/lib/meridian/planner";
 import { UNITS, taskDay, tasksFor, unitOf } from "@/lib/meridian/day-tasks";
-import { byBook, duration, entered, guess, guessKey, logTime, readToday, taskMinutes } from "@/lib/meridian/time";
+import { available, byBook, duration, timePlan, entered, guess, guessKey, logTime, readToday, taskMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { JalaliDateField } from "./ui";
 import { num } from "@/lib/meridian/planner";
@@ -65,20 +65,25 @@ function ActualTime({ id, title, date, parts }: { id: string; title: string; dat
   );
 }
 
-/** Editable guess of minutes per unit; empty goes back to the default. */
+/** Editable speed guess; empty goes back to the default. Stored as minutes per unit. */
 function Guess({ id, round, name }: { id: string; round: number; name: string }) {
   const s = usePlanner((p) => p.s);
   const save = usePlanner((p) => p.save);
-  const value = guess(s, id, round);
+  // Reading is typed as pages an hour and MCQ as questions a minute; the rest as minutes per unit.
+  const flip = isReading(id) ? 60 : id === "mcq" ? 1 : 0;
+  const stored = guess(s, id, round);
+  const value = stored ? Math.round((flip ? flip / stored : stored) * 10) / 10 : 0;
   return (
     <label className="flex flex-col gap-1 text-xs text-muted">{name}
       <input key={value} inputMode="decimal" defaultValue={value || ""} className="h-10 rounded-control border border-line bg-elev px-3 text-base text-fg"
         onBlur={(e) => {
+          const empty = !e.target.value.trim();
           const n = num(e.target.value);
-          if (n === value || !(n >= 0 && n <= 600)) { e.target.value = String(value || ""); return; }
+          if (n === value && !empty) return;
+          if (!empty && !(n >= 0 && n <= 600 && (n > 0 || !flip))) { e.target.value = String(value || ""); return; }
           const speeds = { ...s.plan.speeds };
-          if (e.target.value.trim()) speeds[guessKey(id, round)] = n;
-          else delete speeds[guessKey(id, round)];
+          if (empty) { delete speeds[guessKey(id, round)]; delete speeds[`${id}:first`]; delete speeds[`${id}:later`]; }
+          else speeds[guessKey(id, round)] = flip ? flip / n : n;
           save({ ...s, plan: { ...s.plan, speeds } });
         }} />
     </label>
@@ -119,7 +124,13 @@ export function DailyTaskTracker({ date }: { date: string }) {
   const times = enabled.map((task) => taskMinutes(planner, task, date));
   const total = times.reduce<number>((sum, m) => sum + (m ?? 0), 0);
   const unknown = times.filter((m) => m === null).length;
-  const hours = planner.plan.hours ?? 0;
+  const hours = available(planner, date);
+  const plan = timePlan(enabled.map((task, i) => ({ id: task.id, minutes: times[i]! })), hours);
+  // Shown only when it differs from what the task needs.
+  const slot = (id: string) => {
+    const need = times[enabled.findIndex((task) => task.id === id)] ?? 0;
+    return plan[id] !== undefined && Math.round(plan[id]!) !== Math.round(need) ? ` · plan ${duration(Math.round(plan[id]! / 5) * 5)}` : "";
+  };
 
   return (
     <section className="min-h-0 shrink-0 rounded-card border border-line bg-elev p-3">
@@ -127,8 +138,8 @@ export function DailyTaskTracker({ date }: { date: string }) {
         <h2 className="font-serif text-xl">Today’s tasks</h2>
         <span className="text-sm text-muted tabular-nums">{doneCount}/{enabled.length} complete</span>
       </div>
-      <p className="text-sm text-muted">About {duration(total)} today{unknown ? `, not counting ${unknown} ${unknown === 1 ? "task" : "tasks"} with no time set` : ""}</p>
-      {hours && total > hours * 60 ? <p role="alert" className="text-sm text-warn">That is more than your {hours} h for a day.</p> : null}
+      <p className="text-sm text-muted">{hours ? `Needs about ${duration(total)} of your ${duration(hours)}${total < hours ? `, ${duration(hours - total)} spare` : ""}` : `About ${duration(total)} today`}{unknown ? `, not counting ${unknown} ${unknown === 1 ? "task" : "tasks"} with no time set` : ""}</p>
+      {hours && total > hours ? <p role="alert" className="text-sm text-warn">That is more than today’s hours, so each plan below is shorter than the work needs.</p> : null}
       <div className="mt-2 grid grid-cols-1 content-start">
         {enabled.map((task) => {
           if (isReading(task.id)) {
@@ -142,7 +153,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
                 <span className="min-w-0 flex-1">
                   <span className={`block text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</span>
                   <span className="mt-1 block text-sm text-fg">{task.detail}</span>
-                  <span className="mt-1 block text-[10px] text-muted">{read} of {list.length} pages, about {duration(taskMinutes(planner, task, date) ?? 0)}</span>
+                  <span className="mt-1 block text-[10px] text-muted">{read} of {list.length} pages, about {duration(taskMinutes(planner, task, date) ?? 0)}{slot(id)}</span>
                 </span>
                 <input type="checkbox" aria-label={`Complete ${task.title}`} className="size-5 shrink-0 accent-[var(--accent)]" checked={complete} onChange={(event) => savePlanner(setReading(planner, id, date, event.target.checked))} />
               </label>
@@ -162,7 +173,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
               ) : null}
               <div className="min-w-0 flex-1">
                 <p className={`text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>
-                {minutes ? <p className="mt-1 text-[10px] text-muted">About {duration(minutes)}</p> : null}
+                {minutes || plan[task.id] ? <p className="mt-1 text-[10px] text-muted">{minutes ? `About ${duration(minutes)}` : "No speed set"}{slot(task.id)}</p> : null}
                 {task.type === "numeric" ? (
                   <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100} {unitOf(task)}</p>
                 ) : null}
@@ -293,13 +304,14 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
             {isReading(task.id) ? <p className="mt-1 text-xs text-muted">Pages come from your book plan.</p> : null}
             {task.enabled && isReading(task.id) ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Guess id={task.id} round={0} name="Minutes per page, round 1" />
-                <Guess id={task.id} round={1} name="Minutes per page, later" />
+                <Guess id={task.id} round={0} name="Pages an hour, round 1" />
+                <Guess id={task.id} round={1} name="Pages an hour, round 2" />
+                <Guess id={task.id} round={2} name="Pages an hour, round 3" />
               </div>
             ) : null}
             {task.enabled && task.id !== "exam" && !isReading(task.id) ? (
               <div className="mt-2">
-                <Guess id={task.id} round={0} name={task.type === "checkbox" ? "Minutes it usually takes" : `Minutes per ${unitOf(task).replace(/s$/, "") || "item"}`} />
+                <Guess id={task.id} round={0} name={task.id === "mcq" ? "Questions a minute" : task.type === "checkbox" ? "Minutes it usually takes" : `Minutes per ${unitOf(task).replace(/s$/, "") || "item"}`} />
               </div>
             ) : null}
             {task.enabled && task.id !== "exam" && !isReading(task.id) ? (
