@@ -18,8 +18,8 @@ Where this differs from anything further down, this section wins.
 
 ### Chunks (one per chat)
 - [x] 1. Merge `modern-look` into main (approved). Find the owner's MCQ books app in their repos (may be private; do NOT make it public). Report how it stores questions, answers and stars, and how Meridian can get its data. Check that reading, MCQs and exams fit in each round. No other code.
-- [x] 2. Rounds, final review, early reading, calendar dates. (1.11.0; NOT pushed yet, see "Chunk 2 notes")
-- [ ] 3. Daily hours per task and speed estimates.
+- [x] 2. Rounds, final review, early reading, calendar dates. (1.11.0)
+- [x] 3. Daily hours per task and speed estimates. (1.12.0)
 - [ ] 4. Connect Meridian to the MCQ app (ask before changing the MCQ app).
 - [ ] 5. Daily MCQ count and carry-over.
 - [ ] 6. Book exams, Rapid Review targets, final-week page marking.
@@ -93,6 +93,17 @@ Assumes 9.5 h; 8,222 pages (the 27 books); 23,400 questions; 3 MCQs a minute; 35
 - MCQ Books' own calendar still has the old 4 rounds; not changed (ask in chunk 4).
 - Passed type-check, 65 tests, web build, headless browser check. Not tested on a phone; the Android build has not run.
 
+## Chunk 3 notes (11 Dey 1405)
+- 1.11.0 is pushed (`0c2c913`), APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53163872025
+- Version 1.12.0 (versionCode 20), commit `563bff0`, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53164192952
+- Speeds: 35/40/50 pages an hour in rounds 1/2/3 (final uses round 3), 3 MCQs a minute, Rapid Review 1.5 min a page. Typed as pages an hour and questions a minute under Edit tasks. Speeds typed in older versions are kept.
+- Actual times correct them: average of the last 7 entries per task, book and round; a book with none uses the task's other books.
+- Daily hours: 10 is filled in if never set (Settings, Study day). A half day has half.
+- Hours per task (`timePlan` in `time.ts`): nothing is padded, spare time is shown. Over the limit, reading, MCQ and Rapid Review are cut in proportion to their work. 65/25/10 is used only for a task with no estimate. Owner may prefer all 10 h to be shared out: not asked yet.
+- MCQ and Rapid Review amounts are still typed by hand (chunk 5 computes MCQ).
+- Passed type-check, 66 tests, web build, headless browser check. Not tested on a phone.
+- Next: chunk 4. Ask before changing the MCQ app (open question in "Chunk 1 report").
+
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
 - **Update this file** after each task (status, notes, date), commit it to the repo root, and give the owner the new copy. Use `[skip ci]` for commits that only change documents.
@@ -118,7 +129,7 @@ Assumes 9.5 h; 8,222 pages (the 27 books); 23,400 questions; 3 MCQs a minute; 35
 - Version 1.8.1 (versionCode 16): the owner's 27 books (`src/lib/meridian/my-books.ts`, page 1 to the given number, none hard or early) fill the list only when it is empty. Commit `6dda048`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155105565 Not checked in a browser or on a phone.
 - Version 1.9.0 (versionCode 17): Settings tidied. All sections start closed; the book plan is split into Books (one row per book, tap to edit), Rounds (one field per round, add/remove), Study day, Rest and mock days, Where you are. Commit `f416c06`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155997615 Not checked in a browser or on a phone.
 - Version 1.10.0 (versionCode 18): visual refresh (floating tab bar, sans headings, countdown card, round checkboxes, inputs, progress bars, reading card). No logic changes. Approved and merged into main on 11 Dey 1405 (commit `33e0db1`, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53162107683). Not tested on a phone.
-- Next: push 1.11.0, then chunk 3 of "New plan". The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
+- Next: chunk 4 of "New plan". The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
 
 ## Earlier chunks (history)
 1. Data safety: done and built; waiting for the phone check.
