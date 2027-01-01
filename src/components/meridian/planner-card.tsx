@@ -1,21 +1,11 @@
 import { useEffect, useState } from "react";
-import { type Book, type Plan, type Pos, type State, dayValues, label, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, upgrade } from "@/lib/meridian/planner";
-import { PLANNER_KEY } from "@/lib/meridian/backup";
+import { type Book, type Mark, type Plan, type Pos, earlyIn, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo } from "@/lib/meridian/planner";
+import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
-import { JalaliDateField } from "./ui";
+import { JalaliDateField, Section } from "./ui";
 
-const KEY = PLANNER_KEY;
 const box = "w-full rounded-control border border-line bg-elev p-2 text-sm";
 const btn = "min-h-11 rounded-control border border-line bg-elev px-3 text-sm";
-
-function load(): State {
-  try {
-    const s = localStorage.getItem(KEY);
-    if (s) return upgrade(JSON.parse(s));
-  } catch { /* first run */ }
-  const now = studyDay(new Date());
-  return { plan: { books: [], start: now, rounds: [60, 40, 30], days: "", hard: 1.5 }, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: now } };
-}
 
 function Field({ name, value, save }: { name: string; value: string; save: (v: string) => void }) {
   return (
@@ -58,12 +48,11 @@ function Position({ title, plan, list, done, save }: { title: string; plan: Plan
 }
 
 export function PlannerCard() {
-  const [s, setS] = useState(load);
+  const { s, save } = usePlanner();
   const [stop, setStop] = useState({ m: "", e: "", mBook: "", eBook: "" });
   const [error, setError] = useState("");
   const examDate = useMeridian((state) => state.examDate);
   const patch = useMeridian((state) => state.patch);
-  const save = (next: State) => { setS(next); localStorage.setItem(KEY, JSON.stringify(next)); };
   // 1.1.x kept a second exam date here: move it into the app's one exam date.
   useEffect(() => {
     if (s.plan.exam === undefined) return;
@@ -71,16 +60,14 @@ export function PlannerCard() {
     if (exam) patch({ examDate: exam });
     save({ ...s, plan: rest });
   }, [s.plan.exam]);
-  const date = studyDay(new Date());
+  const date = studyDay(new Date(), s.plan.dayStart);
   const base = s.base.date === date ? s.base : { ...s.pos, date };
   const { plan } = s;
   const all = pages(plan);
   const earlyAll = pages(plan, true);
   const t = today(plan, s.round, base, date);
-  const setPlan = (p: Partial<Plan>) => save({ ...s, plan: { ...plan, ...p } });
-  const setBook = (i: number, b: Partial<Book>) => setPlan({ books: plan.books.map((x, j) => (j === i ? { ...x, ...b } : x)) });
   const place = (pos: Pos) => { setError(""); save({ ...s, pos, base }); };
-  const restart = (pos: Pos, round = s.round) => save({ ...s, round, pos, base: { ...pos, date } });
+  const restart = (pos: Pos, round: number) => save({ ...s, round, pos, base: { ...pos, date } });
   const booksIn = (list: typeof t.main) => plan.books.filter((b) => list.some((p) => p.id === b.id));
   const stopToday = () => {
     if (!stop.m.trim() && !stop.e.trim()) return setError("Type the last page you read.");
@@ -115,9 +102,9 @@ export function PlannerCard() {
       </div>
     );
   };
-  const leftNow = unread(all, s.pos.m).length + (s.round === 0 ? unread(earlyAll, s.pos.e).length : 0);
+  const leftNow = unread(all, s.pos.m).length + (earlyIn(plan, s.round) ? unread(earlyAll, s.pos.e).length : 0);
   const changed = JSON.stringify([s.pos.m, s.pos.e]) !== JSON.stringify([base.m, base.e]);
-  const values = dayValues(plan.days);
+  const values = markValues(plan);
   let room = 0;
   for (let d = plan.start; examDate && d < examDate; d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10)) room += values[d] ?? 1;
   const need = plan.rounds.reduce((a, b) => a + b, 0);
@@ -129,13 +116,15 @@ export function PlannerCard() {
         {toJalali(date)} · Round {s.round + 1} of {plan.rounds.length}
         {examDate ? ` · ${Math.round((Date.parse(examDate) - Date.parse(date)) / 864e5)} days to exam` : ""}
       </p>
-      {!all.length ? <p>Add your books below.</p> : done ? (
+      {!all.length ? <p>Add your books in Settings.</p> : done ? (
         s.round + 1 < plan.rounds.length ? <button className={btn} onClick={() => restart({ m: {}, e: {} }, s.round + 1)}>Start next round</button> : <p>All rounds done.</p>
-      ) : t.daysLeft <= 0 ? <p>This round’s days ran out. How many more? Raise its number in Book plan.</p> : (
+      ) : t.daysLeft <= 0 ? <p>This round’s days ran out. How many more? Raise its number in Settings, under Book plan.</p> : (
         <>
           <p className="text-2xl">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
           {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
           <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {Math.floor(t.minutes / 60)} h {t.minutes % 60} min</p>
+          {plan.hours && t.minutes > plan.hours * 60 ? <p className="text-sm text-warn">Reading alone is more than your {plan.hours} h for a day.</p> : null}
+          {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day.</p> : null}
           <div className="flex gap-2">
             <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>
             <button className={btn} onClick={() => place({ m: base.m, e: base.e })}>Undo today</button>
@@ -148,9 +137,49 @@ export function PlannerCard() {
         </>
       )}
       {examDate && need > room ? <p className="text-sm">Rounds need {need} study days; only {room} fit before the exam.</p> : null}
-      <details>
-        <summary className="min-h-11 text-sm">Book plan</summary>
-        <div className="flex flex-col gap-2">
+    </section>
+  );
+}
+
+function DayMarks({ title, mock, plan, save }: { title: string; mock: boolean; plan: Plan; save: (p: Partial<Plan>) => void }) {
+  const [date, setDate] = useState("");
+  const [v, setV] = useState<Mark["v"]>(mock ? 0.5 : 0);
+  const marks = plan.marks ?? {};
+  const remove = (d: string) => { const next = { ...marks }; delete next[d]; save({ marks: next }); };
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="text-sm">{title}</legend>
+      {Object.entries(marks).filter(([, m]) => m.mock === mock).sort().map(([d, m]) => (
+        <div key={d} className="flex items-center justify-between gap-2 text-sm">
+          <span>{toJalali(d)} · {m.v} study day</span>
+          <button className={btn} onClick={() => remove(d)}>Remove</button>
+        </div>
+      ))}
+      <JalaliDateField label="Date (1405/10/11)" value={date} onSave={setDate} />
+      <div className="flex items-end gap-2">
+        <label className="block flex-1 text-xs text-muted">Study that day
+          <select className={box} value={v} onChange={(e) => setV(Number(e.target.value) as Mark["v"])}>
+            <option value={1}>Full day (1)</option>
+            <option value={0.5}>Half day (0.5)</option>
+            <option value={0}>None (0)</option>
+          </select>
+        </label>
+        <button className={btn} onClick={() => { if (!date) return; save({ marks: { ...marks, [date]: { v, mock } } }); setDate(""); }}>Add</button>
+      </div>
+    </fieldset>
+  );
+}
+
+export function BookPlan() {
+  const { s, save } = usePlanner();
+  const { plan } = s;
+  const all = pages(plan);
+  const earlyAll = pages(plan, true);
+  const setPlan = (p: Partial<Plan>) => save({ ...s, plan: { ...plan, ...p } });
+  const setBook = (i: number, b: Partial<Book>) => setPlan({ books: plan.books.map((x, j) => (j === i ? { ...x, ...b } : x)) });
+  const restart = (pos: Pos, round: number) => save({ ...s, round, pos, base: { ...pos, date: studyDay(new Date(), plan.dayStart) } });
+  return (
+    <Section title="Book plan" collapsible defaultOpen>
           {plan.books.map((b, i) => (
             <div key={b.id} className="flex flex-col gap-1 border-b border-line pb-2">
               <Field name="Book" value={b.name} save={(name) => setBook(i, { name })} />
@@ -169,22 +198,28 @@ export function PlannerCard() {
           ))}
           <button className={btn} onClick={() => setPlan({ books: [...plan.books, { id: `b${Date.now().toString(36)}`, name: "New book", first: 1, last: 100, skip: "", hard: false, early: false }] })}>Add book</button>
           <JalaliDateField label="Start date (1405/10/11)" value={plan.start} onSave={(start) => setPlan({ start })} />
-          <JalaliDateField label="Exam date" value={examDate} onSave={(d) => patch({ examDate: d })} />
           <Field name="Study days per round" value={plan.rounds.join(", ")} save={(v) => { const r = latin(v).split(",").map(Number).filter((n) => n > 0); if (r.length) setPlan({ rounds: r }); }} />
+          <div className="flex flex-wrap gap-3 text-sm">
+            <span className="text-muted">Early reading in</span>
+            {plan.rounds.map((_, i) => (
+              <label key={i}><input type="checkbox" checked={earlyIn(plan, i)} onChange={(e) => setPlan({ earlyOn: plan.rounds.map((__, j) => (j === i ? e.target.checked : earlyIn(plan, j))) })} /> Round {i + 1}</label>
+            ))}
+          </div>
           <Field name="Hard page counts as" value={String(plan.hard)} save={(v) => setPlan({ hard: num(v) || 1.5 })} />
-          <label className="text-xs text-muted">Rest and mock days, one per line: date then 0, 0.5 or 1
-            <textarea className={box} defaultValue={plan.days} onBlur={(e) => setPlan({ days: e.target.value })} />
+          <Field name="Study hours available per day" value={plan.hours ? String(plan.hours) : ""} save={(v) => setPlan({ hours: Math.min(24, Math.max(0, num(v) || 0)) })} />
+          <label className="block text-xs text-muted">New study day starts at
+            <input type="time" className={box} value={plan.dayStart ?? "03:00"} onChange={(e) => e.target.value && setPlan({ dayStart: e.target.value })} />
           </label>
+          <DayMarks title="Mock exam days" mock plan={plan} save={setPlan} />
+          <DayMarks title="Rest days" mock={false} plan={plan} save={setPlan} />
           {all.length ? (
             <>
               <Field name="Current round" value={String(s.round + 1)} save={(v) => num(v) >= 1 && restart(s.pos, Math.min(plan.rounds.length, Math.floor(num(v))) - 1)} />
               <p className="text-xs text-muted">Set counts every page before that one, in book order, as read.</p>
-              <Position title="Where you are now" plan={plan} list={all} done={s.pos.m} save={(m) => restart({ ...s.pos, m })} />
-              {s.round === 0 && earlyAll.length ? <Position title="Early reading: where you are" plan={plan} list={earlyAll} done={s.pos.e} save={(e) => restart({ ...s.pos, e })} /> : null}
+              <Position title="Where you are now" plan={plan} list={all} done={s.pos.m} save={(m) => restart({ ...s.pos, m }, s.round)} />
+              {earlyIn(plan, s.round) && earlyAll.length ? <Position title="Early reading: where you are" plan={plan} list={earlyAll} done={s.pos.e} save={(e) => restart({ ...s.pos, e }, s.round)} /> : null}
             </>
           ) : null}
-        </div>
-      </details>
-    </section>
+    </Section>
   );
 }

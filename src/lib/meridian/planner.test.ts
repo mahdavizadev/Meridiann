@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayValues, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
+import { dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
 
 test("Jalali round trip", () => assert.equal(toJalali(fromJalali("1405/10/11")), "1405/10/11"));
 
@@ -70,4 +70,27 @@ test("positions saved by 1.1.x keep the same page", () => {
   assert.deepEqual(next.pos.m, { b1: 300, b2: 50 });
   assert.deepEqual(next.base.m, { b1: 300, b2: 10 });
   assert.deepEqual(upgrade(next), next);
+});
+
+test("old day lines become marks; unmarked days stay whole", () => {
+  const old = { plan: { ...two, days: "1405/10/12 0.5\n1405/10/13 0" }, round: 0, pos: { m: {}, e: {} }, base: { m: {}, e: {}, date: "2027-01-01" } };
+  const { plan } = upgrade(old);
+  assert.deepEqual(markValues(plan), { "2027-01-02": 0.5, "2027-01-03": 0 });
+  assert.equal(today(plan, 0, { m: {}, e: {} }, "2027-01-03").main.length, 0);
+  assert.equal(today(plan, 0, { m: {}, e: {} }, "2027-01-01").daysLeft, 60);
+});
+
+test("early reading can be switched per round", () => {
+  const plan = { ...two, rounds: [60, 40], books: [book("a"), { ...book("b"), early: true }] };
+  const early = (p: typeof plan & { earlyOn?: boolean[] }, round: number) => today(p, round, { m: {}, e: {} }, "2027-01-01").early.length > 0;
+  assert.deepEqual([early(plan, 0), early(plan, 1)], [true, false]);
+  assert.deepEqual([early({ ...plan, earlyOn: [false, true] }, 0), early({ ...plan, earlyOn: [false, true] }, 1)], [false, true]);
+});
+
+test("the study day starts at the chosen time", () => {
+  const at = (h: number, m: number) => new Date(2027, 0, 2, h, m);
+  assert.equal(studyDay(at(2, 59)), "2027-01-01");
+  assert.equal(studyDay(at(3, 0)), "2027-01-02");
+  assert.equal(studyDay(at(4, 29), "04:30"), "2027-01-01");
+  assert.equal(studyDay(at(0, 0), "00:00"), "2027-01-02");
 });

@@ -1,5 +1,16 @@
 export type Book = { id: string; name: string; first: number; last: number; skip: string; hard: boolean; early: boolean };
-export type Plan = { books: Book[]; start: string; exam?: string; rounds: number[]; days: string; hard: number };
+export type Plan = { books: Book[]; start: string; exam?: string; rounds: number[]; days: string; hard: number;
+  /** Rest and mock days by ISO date; `v` is the study day it counts for. Unmarked days count 1. */
+  marks?: Record<string, Mark>;
+  /** "HH:MM" when a new study day starts. */
+  dayStart?: string;
+  /** Study hours available per day; 0 or missing means not set. */
+  hours?: number;
+  /** Early reading on or off per round; missing means on in round 1 only. */
+  earlyOn?: boolean[];
+};
+export type Mark = { v: 0 | 0.5 | 1; mock: boolean };
+export const earlyIn = (plan: Plan, round: number) => plan.earlyOn?.[round] ?? round === 0;
 /** Last page read in each book, by book id. Survives reordering and editing books. */
 export type Done = Record<string, number>;
 export type Pos = { m: Done; e: Done };
@@ -26,9 +37,10 @@ export function fromJalali(s: string) {
   }
   return "";
 }
-/** A study day starts at 3 a.m. */
-export function studyDay(now: Date) {
-  const t = new Date(now.getTime() - 3 * 36e5);
+/** A study day starts at `start` ("HH:MM", default 3 a.m.). */
+export function studyDay(now: Date, start = "03:00") {
+  const [h = 3, m = 0] = start.split(":").map(Number);
+  const t = new Date(now.getTime() - (h * 60 + m) * 6e4);
   return new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())).toISOString().slice(0, 10);
 }
 export function pages(plan: Plan, earlyOnly = false): Page[] {
@@ -51,6 +63,12 @@ export function dayValues(text: string) {
   }
   return map;
 }
+export const markValues = (plan: Plan): Record<string, number> =>
+  Object.fromEntries(Object.entries(plan.marks ?? dayMarks(plan.days)).map(([d, m]) => [d, m.v]));
+/** The old text box ("date value" per line) as marks. It could not tell mocks from rest days. */
+function dayMarks(text: string): Record<string, Mark> {
+  return Object.fromEntries(Object.entries(dayValues(text)).map(([d, v]) => [d, { v: v <= 0 ? 0 : v < 1 ? 0.5 : 1, mock: false }]));
+}
 const weight = (list: Page[]) => list.reduce((s, p) => s + p.w, 0);
 function take(list: Page[], from: number, quota: number) {
   let to = from, sum = 0;
@@ -66,8 +84,8 @@ export function readThrough(done: Done, read: Page[]): Done {
 export function today(plan: Plan, round: number, base: Pos, date: string) {
   const all = pages(plan);
   const mainLeft = unread(all, base.m);
-  const earlyLeft = round === 0 ? unread(pages(plan, true), base.e) : [];
-  const values = dayValues(plan.days);
+  const earlyLeft = earlyIn(plan, round) ? unread(pages(plan, true), base.e) : [];
+  const values = markValues(plan);
   const total = plan.rounds.slice(0, round + 1).reduce((a, b) => a + b, 0);
   let used = 0;
   for (let d = plan.start; d < date; d = add(d, 1)) used += values[d] ?? 1;
@@ -106,7 +124,7 @@ export function startAt(plan: Plan, list: Page[], id: string, page: number): Don
 }
 /** Saved data from 1.1.x counted positions in pages; turn that into book + page. */
 export function upgrade(saved: any): State {
-  const plan: Plan = { ...saved.plan, books: saved.plan.books.map((b: Book, i: number) => ({ ...b, id: b.id ?? `b${i + 1}` })) };
+  const plan: Plan = { ...saved.plan, marks: saved.plan.marks ?? dayMarks(saved.plan.days ?? ""), books: saved.plan.books.map((b: Book, i: number) => ({ ...b, id: b.id ?? `b${i + 1}` })) };
   const convert = (value: Done | number, early: boolean) =>
     typeof value === "number" ? readThrough({}, pages(plan, early).slice(0, value)) : value;
   return {

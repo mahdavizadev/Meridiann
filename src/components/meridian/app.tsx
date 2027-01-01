@@ -16,7 +16,7 @@ const NAV: { id: View; label: string; icon: typeof Home }[] = [
   { id: "today", label: "Today", icon: Home },
   { id: "diagrams", label: "Diagrams", icon: BarChart3 },
   { id: "lines", label: "Lines", icon: AlignLeft },
-  { id: "plan", label: "Plan", icon: SlidersHorizontal },
+  { id: "plan", label: "Settings", icon: SlidersHorizontal },
 ];
 
 function useBoot() {

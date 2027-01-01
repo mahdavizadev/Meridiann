@@ -1,4 +1,6 @@
 import { DailyTaskSettings } from "./tasks";
+import { BookPlan } from "./planner-card";
+import { usePlanner } from "./planner-store";
 import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -123,7 +125,10 @@ export function Plan() {
     const backup = readBackup(await file.text());
     if ("error" in backup) return setNotice(backup.error);
     const error = importJson(backup.data);
-    if (!error && backup.planner) localStorage.setItem(PLANNER_KEY, backup.planner);
+    if (!error && backup.planner) {
+      localStorage.setItem(PLANNER_KEY, backup.planner);
+      usePlanner.getState().reload();
+    }
     setNotice(error ?? (backup.planner ? "Backup restored, with your book plan." : "Old backup restored. It has no book plan, so the one on this device was kept."));
   }
 
@@ -189,6 +194,7 @@ export function Plan() {
         <JalaliDateField label="Exam date (1405/10/11)" value={examDate} onSave={(d) => patch({ examDate: d, setupDismissed: true })} />
       </Section>
 
+      <BookPlan />
       <DailyTaskSettings />
       <Section title="Home-screen widget" collapsible defaultOpen>
         <Segmented label="Widget emphasis" value={widgetStyle} onChange={(value) => patch({ widgetStyle: value })} options={[{ id: "message", label: "Message first" }, { id: "tasks", label: "Tasks first" }]} />
