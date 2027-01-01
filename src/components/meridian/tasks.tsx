@@ -4,7 +4,7 @@ import { goalPace } from "@/lib/meridian/goal";
 import { addDays, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
 import { READING, isReading, reading, setReading } from "@/lib/meridian/planner";
-import { taskDay, tasksFor } from "@/lib/meridian/day-tasks";
+import { UNITS, taskDay, tasksFor, unitOf } from "@/lib/meridian/day-tasks";
 import { usePlanner } from "./planner-store";
 import { JalaliDateField } from "./ui";
 import { num } from "@/lib/meridian/planner";
@@ -117,7 +117,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
               <div className="min-w-0 flex-1">
                 <p className={`text-sm leading-tight ${complete ? "text-muted line-through" : "text-fg"}`}>{task.title}</p>
                 {task.type === "numeric" ? (
-                  <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100}</p>
+                  <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100} {unitOf(task)}</p>
                 ) : null}
                 {task.type === "numeric" ? <GoalLine task={task} date={date} /> : null}
               </div>
@@ -134,7 +134,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
                   <button type="button" aria-label={"Decrease " + task.title} onClick={() => adjust(task.id, -1)} className="grid h-11 flex-1 place-items-center rounded-full border border-line bg-elev text-xl text-fg active:scale-95">−</button>
                   <NumberInput min={0} max={1000000} value={value} onSave={(n) => update(task.id, n)} aria-label={task.title + " completed count"} className="h-9 w-[4.25rem] rounded-lg border border-line bg-bg px-1 text-center text-sm font-semibold tabular-nums text-fg" />
                   <button type="button" aria-label={"Increase " + task.title} onClick={() => adjust(task.id, 1)} className="grid h-11 flex-1 place-items-center rounded-full border border-line bg-elev text-xl text-fg active:scale-95">+</button>
-                  <span className="text-xs text-muted">/{task.target ?? 100}</span>
+                  <span className="text-xs text-muted">/{task.target ?? 100} {unitOf(task)}</span>
                 </div>
               )}
             </div>
@@ -186,7 +186,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
   const tasks = useMeridian((s) => s.dailyTasks);
   const patch = useMeridian((s) => s.patch);
   const [title, setTitle] = useState("");
-  const [newType, setNewType] = useState<"checkbox" | "numeric">("checkbox");
+  const [newType, setNewType] = useState<"checkbox" | NonNullable<DailyTask["unit"]> | "numeric">("checkbox");
   const [newTarget, setNewTarget] = useState("100");
   const taskMap = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
 
@@ -198,7 +198,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
     const name = title.trim();
     if (!name) return;
     const target = Math.max(1, Math.floor(num(newTarget) || 100));
-    patch({ dailyTasks: [...tasks, { id: `custom-${Date.now().toString(36)}`, title: name, enabled: true, type: newType, target }] });
+    patch({ dailyTasks: [...tasks, { id: `custom-${Date.now().toString(36)}`, title: name, enabled: true, type: newType === "checkbox" ? "checkbox" : "numeric", unit: UNITS.find((u) => u === newType), target }] });
     setTitle("");
   }
 
@@ -246,14 +246,19 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
             {task.enabled && task.id !== "exam" && !isReading(task.id) ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-xs text-muted">Tracking type
-                  <select value={task.type} onChange={(event) => update(task.id, { type: event.target.value as DailyTask["type"] })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
+                  <select value={task.type === "checkbox" ? "checkbox" : unitOf(task) || "numeric"} onChange={(event) => { const v = event.target.value; update(task.id, v === "checkbox" ? { type: "checkbox" } : { type: "numeric", unit: UNITS.find((u) => u === v) }); }} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
                     <option value="checkbox">Checkbox</option>
-                    <option value="numeric">Numeric target</option>
+                    {task.id === "mcq" || task.id === "rapid-review"
+                      ? <option value={unitOf({ ...task, type: "numeric" })}>Count {unitOf({ ...task, type: "numeric" })}</option>
+                      : <>
+                          {UNITS.map((u) => <option key={u} value={u}>Count {u}</option>)}
+                          <option value="numeric">Count (no unit)</option>
+                        </>}
                   </select>
                 </label>
                 {task.type === "numeric" ? (
                   <>
-                    <label className="flex flex-col gap-2"><span className="text-sm text-muted">{task.goal ? "Daily target (automatic)" : task.id === "mcq" ? "Questions on a full day" : task.id === "rapid-review" ? "Pages on a full day" : "Amount on a full day"}</span><NumberInput min={1} max={1000000} value={task.target ?? 100} onSave={(n) => update(task.id, { target: n })} disabled={Boolean(task.goal)} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
+                    <label className="flex flex-col gap-2"><span className="text-sm text-muted">{task.goal ? "Daily target (automatic)" : task.id === "mcq" ? "Questions on a full day" : task.id === "rapid-review" ? "Pages on a full day" : unitOf(task) ? `${unitOf(task)[0].toUpperCase()}${unitOf(task).slice(1)} on a full day` : "Amount on a full day"}</span><NumberInput min={1} max={1000000} value={task.target ?? 100} onSave={(n) => update(task.id, { target: n })} disabled={Boolean(task.goal)} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
                     <label className="flex flex-col gap-1 text-xs text-muted">Quick increment
                       <select value={String(task.step ?? ((task.target ?? 100) >= 100 ? 10 : 1))} onChange={(event) => update(task.id, { step: Math.max(1, Number(event.target.value) || 1) })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
                         <option value="1">+1 · Fine</option>
@@ -271,7 +276,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
                     {task.goal ? (
                       <>
                         {(["total", "days"] as const).map((key) => (
-                          <label key={key} className="flex flex-col gap-2"><span className="text-sm text-muted">{key === "total" ? "Total pages / items" : "Number of days"}</span><NumberInput min={1} max={key === "days" ? 3650 : 1000000} value={task.goal![key]} onSave={(n) => update(task.id, { goal: { ...task.goal!, [key]: n } })} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
+                          <label key={key} className="flex flex-col gap-2"><span className="text-sm text-muted">{key === "total" ? `Total ${unitOf(task) || "pages / items"}` : "Number of days"}</span><NumberInput min={1} max={key === "days" ? 3650 : 1000000} value={task.goal![key]} onSave={(n) => update(task.id, { goal: { ...task.goal!, [key]: n } })} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
                         ))}
                         <div className="col-span-2 text-xs text-muted">
                           <p className="mb-1">Rest days</p>
@@ -304,8 +309,10 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
         <Field label="Task name" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Lecture review" />
         <div className="mt-3 grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1 text-xs text-muted">Tracking type
-            <select value={newType} onChange={(event) => setNewType(event.target.value as "checkbox" | "numeric")} className="h-11 rounded-control border border-line bg-elev px-2 text-sm text-fg">
-              <option value="checkbox">Checkbox</option><option value="numeric">Numeric target</option>
+            <select value={newType} onChange={(event) => setNewType(event.target.value as typeof newType)} className="h-11 rounded-control border border-line bg-elev px-2 text-sm text-fg">
+              <option value="checkbox">Checkbox</option>
+              {UNITS.map((u) => <option key={u} value={u}>Count {u}</option>)}
+              <option value="numeric">Count (no unit)</option>
             </select>
           </label>
           {newType === "numeric" ? <Field label="Daily target" inputMode="numeric" value={newTarget} onChange={(event) => setNewTarget(event.target.value)} /> : null}

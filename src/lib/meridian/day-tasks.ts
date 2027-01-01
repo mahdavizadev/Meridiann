@@ -3,6 +3,16 @@ import type { DailyTask } from "./store";
 
 export const EXAM_TASK: DailyTask = { id: "exam", title: "Exam", enabled: true, type: "checkbox" };
 
+export const UNITS = ["pages", "questions", "cards"] as const;
+
+/** What a numeric task counts. MCQ and Rapid Review have a fixed unit. */
+export function unitOf(task: Pick<DailyTask, "id" | "type" | "unit">): string {
+  if (task.type !== "numeric") return "";
+  if (task.id === "mcq") return "questions";
+  if (task.id === "rapid-review") return "pages";
+  return task.unit && UNITS.includes(task.unit) ? task.unit : "";
+}
+
 /** The day that tasks and study logs belong to: it changes at the chosen day start. */
 export function taskDay(plan: Plan, now = new Date()): string {
   return studyDay(now, plan.dayStart);

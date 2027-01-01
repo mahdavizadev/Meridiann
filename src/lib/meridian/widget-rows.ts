@@ -1,3 +1,4 @@
+import { unitOf } from "./day-tasks.ts";
 import type { DailyTask } from "./store";
 
 export type WidgetRow = {
@@ -6,7 +7,7 @@ export type WidgetRow = {
   done: boolean;
   /** Numeric tasks only: some progress, but target not reached yet. */
   partial: boolean;
-  /** "12/50" for numeric tasks, empty for checkboxes. */
+  /** "12/50 cards" (unit if any) for numeric tasks, empty for checkboxes. */
   detail: string;
 };
 
@@ -17,7 +18,7 @@ export function widgetRows(tasks: DailyTask[], progress: Record<string, number> 
       const value = progress[task.id] ?? 0;
       if (task.type === "numeric") {
         const target = task.target ?? 100;
-        return { id: task.id, title: task.title, done: value >= target, partial: value > 0 && value < target, detail: value + "/" + target };
+        return { id: task.id, title: task.title, done: value >= target, partial: value > 0 && value < target, detail: [value + "/" + target, unitOf(task)].filter(Boolean).join(" ") };
       }
       return { id: task.id, title: task.title, done: value >= 1, partial: false, detail: "" };
     });

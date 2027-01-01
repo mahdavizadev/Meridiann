@@ -54,6 +54,8 @@ export interface DailyTask {
   enabled: boolean;
   type: "checkbox" | "numeric";
   target?: number;
+  /** What a numeric task counts; empty means a plain number. */
+  unit?: "pages" | "questions" | "cards";
   /** Number added or subtracted by the task's quick controls. */
   step?: number;
   /** Today's page range; filled in for the reading tasks, never set by hand. */
@@ -65,6 +67,7 @@ export interface TaskSnapshot {
   title: string;
   type: "checkbox" | "numeric";
   target?: number;
+  unit?: DailyTask["unit"];
 }
 
 export interface Data {
@@ -457,6 +460,7 @@ export const useMeridian = create<Data & Actions>()(
               type: t.type === "numeric" ? "numeric" as const : "checkbox" as const,
               target: typeof t.target === "number" && Number.isFinite(t.target) && t.target > 0 ? Math.round(t.target) : 100,
               step: t.step,
+              unit: t.unit,
               goal: t.goal && t.goal.total > 0 && t.goal.days > 0 && t.goal.start ? t.goal : undefined,
             }))
           : initial.dailyTasks;
@@ -548,6 +552,7 @@ export const useMeridian = create<Data & Actions>()(
               type: t.type === "numeric" ? "numeric" as const : "checkbox" as const,
               target: typeof t.target === "number" && Number.isFinite(t.target) && t.target > 0 ? Math.round(t.target) : 100,
               step: t.step,
+              unit: t.unit,
               goal: t.goal && t.goal.total > 0 && t.goal.days > 0 && t.goal.start ? t.goal : undefined,
             }))
           : initial.dailyTasks;

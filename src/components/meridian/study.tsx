@@ -43,7 +43,7 @@ export function Study() {
     // Drop tasks that today's mark removes (a rest or mock day changed after the snapshot).
     const gone = new Set(tasks.filter((task) => !tasksFor(tasks, planner, today).some((item) => item.id === task.id)).map((task) => task.id));
     const byId = new Map((plans[today] ?? []).filter((task) => !gone.has(task.id)).map((task) => [task.id, task]));
-    for (const { id, title, type, target } of enabled) byId.set(id, { id, title, type, target });
+    for (const { id, title, type, target, unit } of enabled) byId.set(id, { id, title, type, target, unit });
     const next = [...byId.values()];
     const previous = plans[today] ?? [];
     if (JSON.stringify(previous) !== JSON.stringify(next)) {

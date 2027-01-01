@@ -24,3 +24,13 @@ test("task lines carry a status marker and numeric detail", () => {
   assert.equal(lines[1], "\u25D0  MCQ  \u00B7  20/50");
   assert.equal(lines[2], "\u25CB  Rapid Review  \u00B7  0/100");
 });
+
+test("units follow the task; MCQ and Rapid Review have fixed ones", () => {
+  const rows = widgetRows([
+    { id: "custom-1", title: "Anki", enabled: true, type: "numeric", target: 80, unit: "cards" },
+    { id: "mcq", title: "MCQ", enabled: true, type: "numeric", target: 50 },
+    { id: "rapid-review", title: "Rapid Review Sheet", enabled: true, type: "numeric", target: 20 },
+    { id: "custom-2", title: "Done", enabled: true, type: "checkbox", unit: "pages" },
+  ], { "custom-1": 10 });
+  assert.deepEqual(rows.map((row) => row.detail), ["10/80 cards", "0/50 questions", "0/20 pages", ""]);
+});

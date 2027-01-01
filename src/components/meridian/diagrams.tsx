@@ -1,3 +1,4 @@
+import { unitOf } from "@/lib/meridian/day-tasks";
 import { taskDay } from "@/lib/meridian/day-tasks";
 import { usePlanner } from "./planner-store";
 import { useMemo } from "react";
@@ -63,7 +64,7 @@ export function Diagrams() {
           <div key={task.id} className="rounded-card border border-line bg-elev p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="text-sm font-medium">{task.title}</span>
-              <span className="text-[11px] text-muted">{task.type === "numeric" ? `Target ${task.target ?? 100}` : "Completed"}</span>
+              <span className="text-[11px] text-muted">{task.type === "numeric" ? `Target ${task.target ?? 100} ${unitOf(task)}` : "Completed"}</span>
             </div>
             <div className="grid grid-cols-7 gap-2">
               {days.map((date) => {
