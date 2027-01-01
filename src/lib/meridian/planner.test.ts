@@ -1,6 +1,7 @@
 import { entered, logTime, pageMinutes, rate } from "./time.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { progress } from "./progress.ts";
 import { reading, setReading, dayValues, markValues, studyDay, fromJalali, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
 import { taskDay, tasksFor, upgradeTasks } from "./day-tasks.ts";
 
@@ -199,4 +200,14 @@ test("data from 1.5.0 is measured from its last study day", () => {
   const next = upgrade(old);
   assert.deepEqual([next.anchor!.date, next.log], ["2027-01-05", []]);
   assert.deepEqual(upgrade(next), next);
+});
+
+test("progress: finish dates follow the pace actually read", () => {
+  const book = (id: string) => ({ id, name: id, first: 1, last: 100, skip: "", hard: false, early: false });
+  const plan = { start: "2027-01-01", exam: "", rounds: [20], days: "", hard: 1.5, books: [book("a"), book("b")] };
+  const pos = { m: { a: 20 }, e: {} };
+  const p = progress({ plan, round: 0, pos, base: { ...pos, date: "2027-01-03" } }, "2027-01-03");
+  assert.equal(p.read, 20);
+  assert.deepEqual(p.books.map((b) => b.finish), ["2027-01-10", "2027-01-20"]);
+  assert.equal(p.finish, "2027-01-20");
 });

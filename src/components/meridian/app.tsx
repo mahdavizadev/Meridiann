@@ -1,7 +1,7 @@
 import { useGoalPacing } from "./tasks";
 import { usePlanner } from "./planner-store";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
-import { AlignLeft, BarChart3, Home, SlidersHorizontal } from "lucide-react";
+import { BarChart3, Home, SlidersHorizontal } from "lucide-react";
 import { useMeridian } from "@/lib/meridian/store";
 import { syncMeridianWidget } from "@/lib/meridian/native-widget";
 import { syncMeridianDashboardNotification } from "@/lib/meridian/native-dashboard-notification";
@@ -9,14 +9,14 @@ import { Lines } from "./lines";
 import { Plan } from "./plan";
 import { Today } from "./today";
 import { Diagrams } from "./diagrams";
+import { Progress } from "./progress";
 import { cn } from "./ui";
 
-type View = "today" | "diagrams" | "lines" | "plan";
+type View = "today" | "progress" | "diagrams" | "lines" | "plan";
 
 const NAV: { id: View; label: string; icon: typeof Home }[] = [
   { id: "today", label: "Today", icon: Home },
-  { id: "diagrams", label: "Diagrams", icon: BarChart3 },
-  { id: "lines", label: "Lines", icon: AlignLeft },
+  { id: "progress", label: "Progress", icon: BarChart3 },
   { id: "plan", label: "Settings", icon: SlidersHorizontal },
 ];
 
@@ -121,6 +121,7 @@ export function MeridianApp() {
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
     setView((current) => {
       const index = NAV.findIndex((item) => item.id === current);
+      if (index < 0) return dx > 0 ? "progress" : current;
       const next = index + (dx < 0 ? 1 : -1);
       return NAV[Math.max(0, Math.min(NAV.length - 1, next))]?.id ?? current;
     });
@@ -170,15 +171,16 @@ export function MeridianApp() {
       </header>
       <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={view === "today" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-24" : "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-32"}>
         {view === "today" ? <Today /> : null}
+        {view === "progress" ? <Progress open={setView} /> : null}
         {view === "diagrams" ? <Diagrams /> : null}
         {view === "lines" ? <Lines /> : null}
         {view === "plan" ? <Plan /> : null}
       </main>
       <nav className="nav-safe fixed inset-x-0 bottom-0 border-t border-line bg-bg" aria-label="Primary">
-        <div className="mx-auto grid max-w-lg grid-cols-4">
+        <div className="mx-auto grid max-w-lg grid-cols-3">
           {NAV.map((item) => {
             const Icon = item.icon;
-            const active = view === item.id;
+            const active = view === item.id || (item.id === "progress" && (view === "diagrams" || view === "lines"));
             return (
               <button
                 key={item.id}
