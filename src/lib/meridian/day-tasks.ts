@@ -1,5 +1,6 @@
 import { isReading, label, markValues, reading, studyDay, type Plan, type State } from "./planner";
 import type { DailyTask } from "./store";
+import { mcqToday } from "./mcq.ts";
 
 export const EXAM_TASK: DailyTask = { id: "exam", title: "Exam", enabled: true, type: "checkbox" };
 
@@ -29,6 +30,9 @@ export function tasksFor(tasks: DailyTask[], planner: State, date: string): Dail
       const { list } = reading(planner, task.id, date);
       return list.length ? [{ ...task, type: "numeric", target: list.length, detail: label(list, 0, list.length), goal: undefined }] : [];
     }
+    // With MCQ Books counts, pages read set this amount; otherwise the typed amount below.
+    const mcq = task.id === "mcq" ? mcqToday(planner, date) : null;
+    if (mcq) return mcq.target ? [{ ...task, type: "numeric", target: mcq.target, detail: mcq.detail, goal: undefined }] : [];
     if (task.id === EXAM_TASK.id) return mock ? [task] : [];
     if (task.type !== "numeric" || value === 1) return [task];
     return value > 0 ? [{ ...task, target: Math.ceil((task.target ?? 100) * value) }] : [];

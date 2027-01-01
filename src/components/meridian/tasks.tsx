@@ -4,6 +4,7 @@ import { goalPace } from "@/lib/meridian/goal";
 import { addDays, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
 import { READING, isReading, reading, setReading } from "@/lib/meridian/planner";
+import { mcqToday } from "@/lib/meridian/mcq";
 import { UNITS, taskDay, tasksFor, unitOf } from "@/lib/meridian/day-tasks";
 import { available, byBook, duration, timePlan, entered, guess, guessKey, logTime, readToday, taskMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
@@ -177,6 +178,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
                 {task.type === "numeric" ? (
                   <p className="mt-1 text-[10px] text-muted">{task.goal ? "Today’s pace" : "Target"} {task.target ?? 100} {unitOf(task)}</p>
                 ) : null}
+                {task.id === "mcq" && task.detail ? <p className="mt-1 text-xs text-muted"><bdi>Left: {task.detail}</bdi></p> : null}
                 {task.type === "numeric" ? <GoalLine task={task} date={date} /> : null}
               </div>
               {task.type === "checkbox" ? (
@@ -226,6 +228,8 @@ export function useGoalPacing() {
       const { list, read } = reading(planner, id, today);
       if (list.length) next[id] = read;
     }
+    const mcq = mcqToday(planner, today);
+    if (mcq?.done) next.mcq = Math.max(next.mcq ?? 0, mcq.done);
     if (JSON.stringify(next) !== JSON.stringify(all[today] ?? {})) patch({ taskProgressByDate: { ...all, [today]: next } });
   }, [planner, today, progress, patch]);
   useEffect(() => {

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayStartMillis, keepPool, matchBooks, needsPool } from "./mcq.ts";
+import { dayStartMillis, keepCounts, keepPool, matchBooks, mcqToday, needsPool } from "./mcq.ts";
 import { MY_BOOKS } from "./my-books.ts";
-import type { State } from "./planner.ts";
+import { readAhead, setReading, type State } from "./planner.ts";
 
 test("a study day starts at the chosen local time", () => {
   assert.equal(dayStartMillis("2027-01-02"), new Date(2027, 0, 2, 3, 0).getTime());
@@ -30,4 +30,29 @@ test("a round's question count is saved once, and dropped if the round is taken 
   assert.deepEqual(keepPool({ ...first, round: 0 }, [], "2027-02-24").mcq?.pool, {});
   const empty = state(1);
   assert.equal(keepPool(empty, [], "2027-02-23"), empty);
+});
+
+test("reading ahead keeps other books, and MCQs follow pages read", () => {
+  const plan = { start: "2027-01-02", rounds: [10], days: "", hard: 1.5, marks: {},
+    books: ["A", "B", "C"].map((name) => ({ id: name, name, first: 1, last: 100, skip: "", hard: false, early: false })) };
+  const empty = { m: {}, e: {} };
+  const s: State = { plan, round: 0, pos: empty, base: { ...empty, date: "2027-01-02" } };
+  const day = "2027-01-02";
+  const ahead = readAhead(s, day, "C", 50)!;
+  assert.deepEqual(ahead.pos.m, { C: 50 });
+  assert.equal(readAhead(ahead, day, "C", 40), null);
+  const ticked = setReading(ahead, "main-book", day, true);
+  assert.equal(ticked.pos.m.C, 50);
+  assert.equal(ticked.pos.m.B, undefined);
+  assert.deepEqual(setReading(ticked, "main-book", day, false).pos.m, { C: 50 });
+
+  // 100 questions, 20 already answered: 80 over 100 unread pages.
+  const book = (unstudied: number, seen_since: number) => [{ name: "C", total: 100, starred: 0, unstudied, pool: unstudied, seen_since }];
+  const first = keepCounts(s, book(80, 0), {}, day);
+  const read = readAhead(first, day, "C", 50)!;
+  assert.deepEqual(mcqToday(read, day), { target: 40, done: 0, detail: "C 40" });
+  assert.deepEqual(mcqToday(keepCounts(read, book(70, 10), {}, day), day), { target: 40, done: 10, detail: "C 30" });
+  // Not answered: still owed the next day. Answered early: nothing owed.
+  assert.equal(mcqToday(read, "2027-01-03")?.target, 40);
+  assert.equal(mcqToday(keepCounts(read, book(20, 60), {}, day), day)?.detail, "");
 });

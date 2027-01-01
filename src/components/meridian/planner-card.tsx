@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type Book, type Mark, type Plan, type Pos, earlyIn, isFinal, roundCount, roundDates, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, earlierDays, extendRound, logDay, paceDays, record, setPosition, undo } from "@/lib/meridian/planner";
+import { type Book, type Mark, type Plan, type Pos, earlyIn, isFinal, roundCount, roundDates, label, markValues, latin, num, pages, readThrough, startAt, studyDay, toJalali, today, unread, upTo, earlierDays, extendRound, furthest, readAhead, replaceRead, logDay, paceDays, record, setPosition, undo } from "@/lib/meridian/planner";
 import { available, duration, pageMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
@@ -28,7 +28,10 @@ function Position({ title, plan, list, done, save }: { title: string; plan: Plan
   const apply = () => {
     const result = startAt(plan, list, bookId, num(value));
     if (!result) return setError("That book has no such page. Check the book and page number.");
-    setError(""); setId(null); setPage(null); save(result);
+    setError(""); setId(null); setPage(null);
+    // Pages read ahead in books after this one stay read.
+    const later = plan.books.slice(plan.books.findIndex((b) => b.id === bookId) + 1);
+    save({ ...result, ...Object.fromEntries(later.filter((b) => done[b.id]).map((b) => [b.id, done[b.id]!])) });
   };
   return (
     <fieldset className="flex flex-col gap-1">
@@ -52,6 +55,38 @@ function Position({ title, plan, list, done, save }: { title: string; plan: Plan
 function paceText(n: number) {
   const days = Math.round(Math.abs(n) * 2) / 2;
   return days === 0 ? "On schedule" : `${days} ${days <= 1 ? "day" : "days"} ${n > 0 ? "ahead" : "behind"}`;
+}
+
+/** Pages read outside today's range: further in this book, or in any other book. */
+function Ahead({ date }: { date: string }) {
+  const { s, save } = usePlanner();
+  const [book, setBook] = useState("");
+  const [page, setPage] = useState("");
+  const [message, setMessage] = useState("");
+  const { books } = s.plan;
+  const bookId = books.some((b) => b.id === book) ? book : books[0]?.id ?? "";
+  const add = () => {
+    const next = readAhead(s, date, bookId, num(page));
+    if (!next) return setMessage("That page isn’t ahead in that book. Nothing was changed.");
+    setMessage(`Saved: read up to page ${num(page)}.`); setPage(""); save(next);
+  };
+  return (
+    <details className="text-sm">
+      <summary className="min-h-11 content-center">Read ahead or in another book</summary>
+      <div className="flex items-end gap-2">
+        <label className="block flex-1 text-xs text-muted">Book
+          <select className={box} value={bookId} onChange={(e) => { setBook(e.target.value); setMessage(""); }}>
+            {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>
+        </label>
+        <label className="block w-24 text-xs text-muted">Last page read
+          <input className={box} inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} />
+        </label>
+        <button className={btn} onClick={add}>Add</button>
+      </div>
+      {message ? <p role="status">{message}</p> : null}
+    </details>
+  );
 }
 
 /** Add reading to a day that was never logged, or take a logged day back. */
@@ -168,7 +203,7 @@ export function PlannerCard() {
       const id = stop[track === "m" ? "mBook" : "eBook"] || list[0]?.id || "";
       const read = upTo(plan, list, id, num(text));
       if (!read) return setError(`Page ${text} isn’t ahead in ${plan.books.find((b) => b.id === id)?.name ?? "that book"}. Nothing was changed.`);
-      pos[track] = readThrough(base[track], read);
+      pos[track] = replaceRead(s, date, track, read);
     }
     setStop({ m: "", e: "", mBook: "", eBook: "" });
     place(pos);
@@ -244,7 +279,7 @@ export function PlannerCard() {
           {plan.hours && minutes > available(s, date) ? <p className="text-sm text-warn">Reading alone is more than today’s {duration(available(s, date))}.</p> : null}
           {plan.marks?.[date]?.mock ? <p className="text-sm">Mock exam day{plan.marks[date].name ? <>: <bdi>{plan.marks[date].name}</bdi></> : "."}</p> : null}
           <div className="flex gap-2">
-            <button className={btn} onClick={() => place({ m: readThrough(base.m, t.main), e: readThrough(base.e, t.early) })}>Done</button>
+            <button className={btn} onClick={() => place({ m: furthest(s.pos.m, readThrough(base.m, t.main)), e: furthest(s.pos.e, readThrough(base.e, t.early)) })}>Done</button>
             <button className={btn} onClick={() => { setError(""); save(undo(s, date, date)); }}>Undo today</button>
           </div>
           {stopInput("m", "Last main page read", t.mainLeft)}
@@ -254,6 +289,7 @@ export function PlannerCard() {
           {changed ? <p className="text-sm">Saved. Next pace: about {Math.ceil(leftNow / Math.max(1, t.daysLeft - (values[date] ?? 1)))} pages a day.</p> : null}
         </>
       )}
+      {all.length && date >= plan.start ? <Ahead date={date} /> : null}
       {all.length ? <DayLog date={date} /> : null}
       {examDate && need > room ? <p className="text-sm">The plan needs {need} days; only {room} fit before the exam.</p> : null}
     </section>

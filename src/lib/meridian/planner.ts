@@ -35,6 +35,10 @@ export type State = { plan: Plan; round: number; pos: Pos; base: Pos & { date: s
   mcq?: {
     /** MCQ Books name to Meridian book ids, only where set by hand. */
     map?: Record<string, string[]>;
+    /** The last counts read: `today` and `round` are questions seen since the day and the round began. */
+    now?: { date: string; books: { name: string; total: number; unstudied: number; today: number; round: number }[] };
+    /** Round 1: questions already answered and pages already read when a book was first counted. */
+    start?: Record<string, { answered: number; read: number }>;
     /** By round index: starred + unstudied questions of each MCQ book when the round began. */
     pool?: Record<number, { date: string; books: Record<string, number> }>;
   };
@@ -201,14 +205,39 @@ export function reading(s: State, id: keyof typeof READING, date: string) {
 /** Marks today's whole range of one reading task as read, or takes today's reading back. */
 export function setReading(s: State, id: keyof typeof READING, date: string, done: boolean): State {
   const track = READING[id], base = dayBase(s, date);
-  return record(s, date, { ...s.pos, [track]: done ? readThrough(base[track], reading(s, id, date).list) : base[track] });
+  const { list } = reading(s, id, date);
+  const next = done ? furthest(s.pos[track], readThrough(base[track], list)) : replaceRead(s, date, track, []);
+  return record(s, date, { ...s.pos, [track]: next });
+}
+/** Today's reading of one track set to `read`. Pages read ahead in books outside today's range are kept. */
+export function replaceRead(s: State, date: string, track: "m" | "e", read: Page[]): Done {
+  const base = dayBase(s, date);
+  const t = today(s.plan, s.round, base, date);
+  const out = { ...s.pos[track] };
+  for (const { id } of [...(track === "m" ? t.main : t.early), ...read]) {
+    const before = base[track][id];
+    if (before === undefined) delete out[id]; else out[id] = before;
+  }
+  return readThrough(out, read);
+}
+/**
+ * Pages read outside the plan: this book up to this page, leaving other books alone. An early-reading book that the
+ * main route has not reached counts as early reading. Null if the page isn't ahead in that book.
+ */
+export function readAhead(s: State, date: string, id: string, page: number): State | null {
+  const book = s.plan.books.find((b) => b.id === id);
+  if (!book || !Number.isInteger(page) || page > book.last) return null;
+  const onRoute = today(s.plan, s.round, dayBase(s, date), date).mainLeft[0]?.id === id;
+  const track = book.early && earlyIn(s.plan, s.round) && !onRoute ? "e" : "m";
+  const read = unread(pages(s.plan, track === "e"), s.pos[track]).filter((p) => p.id === id && p.page <= page);
+  return read.length ? record(s, date, { ...s.pos, [track]: readThrough(s.pos[track], read) }) : null;
 }
 
 const KEPT = 60;
 const both = (p: Pos): Pos => ({ m: p.m, e: p.e });
 const sameDone = (a: Done, b: Done) => Object.keys({ ...a, ...b }).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 const samePos = (a: Pos, b: Pos) => sameDone(a.m, b.m) && sameDone(a.e, b.e);
-const furthest = (a: Done, b: Done) => Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, Math.max(a[k] ?? 0, b[k] ?? 0)]));
+export const furthest = (a: Done, b: Done) => Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, Math.max(a[k] ?? 0, b[k] ?? 0)]));
 
 /** Saves the position reached today and notes it in the day log. */
 export function record(s: State, date: string, pos: Pos): State {
@@ -254,7 +283,7 @@ export function logDay(s: State, date: string, day: string, track: "m" | "e", id
 
 /** A position or round set by hand starts a fresh schedule and day log. */
 export const setPosition = (s: State, date: string, pos: Pos, round: number): State =>
-  ({ ...s, round, pos, base: { ...pos, date }, anchor: { ...pos, date }, log: [] });
+  ({ ...s, round, pos, base: { ...pos, date }, anchor: { ...pos, date }, log: [], mcq: s.mcq && { ...s.mcq, start: undefined } });
 
 /** The round ran out of days: give it `days` study days counting today. Later rounds move back. */
 export function extendRound(s: State, date: string, days: number): State {
