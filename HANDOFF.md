@@ -23,9 +23,9 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Raise `versionCode` and `versionName` for each APK.
 
 ## Current state
-- Version 1.1.2 (versionCode 5) is **not on GitHub yet**: no token was given in that chat. Push it first (the owner has the ZIP), then check the Actions run.
-- Last build on GitHub: 1.1.1, commit `34623be`, passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53142944810
-- 1.1.2 passed type-check, 40 tests, the web build and a headless browser check. No APK was built for it.
+- Version 1.1.2 (versionCode 5), commit `556de3e`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53144710234
+- It passed type-check, 40 tests, the web build and a headless browser check. Not tested on a phone.
+- Next: wait for the install check. The suggested next task is the full backup; the owner has not confirmed that.
 - The owner has **not confirmed** that any build from 1.0.1 onward installs and keeps old data. Ask.
 - Progress is stored as last page read per book id. Old page-count positions are converted on load (`upgrade` in `planner.ts`).
 - The app has one exam date (`examDate` in the `meridian` store); the planner's old one is moved there on first open of Today.
