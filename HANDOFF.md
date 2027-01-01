@@ -32,7 +32,8 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Version 1.5.0 (versionCode 12): chunk 4, time estimator (`src/lib/meridian/time.ts`). Guesses are editable under Edit tasks; actual minutes are entered once a task is done (reading: once any page is read) and stored in the planner's `times` by task, book and round. Commit `7535be7`, type-check, 52 tests and web build passed, reading and MCQ time entry checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53153168493 Not tested on a phone.
 - Version 1.6.0 (versionCode 13): chunk 5, Today. A round that runs out asks: add study days, or skip the rest and start the next round. "Earlier days and undo" on the planner card logs reading for a missed day (up to 7 back, not before a later entry) and undoes a logged day and everything after it. The card shows days ahead or behind. Commit `2ab3a08`, type-check, 57 tests and web build passed, overrun, add-day and undo flows checked in a headless browser, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53153815092 Not tested on a phone.
 - Ahead/behind is measured from `anchor` in the planner state (reset when the position or round is set by hand, a round is started or days are added; for older data, the last study day before the update). The day log is `log` (last 60 days with reading).
-- Next: chunk 6.
+- Version 1.7.0 (versionCode 14): chunk 6 part 1. Tabs are Today, Progress, Settings; Diagrams and Message lines open from buttons on Progress. Progress (`src/lib/meridian/progress.ts`) shows the current round by book with finish dates at the real pace, and the rounds list (no dates for later rounds). Commit `db441a0`, type-check, 58 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53154267541 Not checked in a browser or on a phone.
+- Next: chunk 6 part 2: widget and notification show today's page range. Then part 3: calm style (large numbers, little text, one small motivational line) and the remaining calculation tests.
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
@@ -68,8 +69,8 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] Build from committed source, signed with the same key
 
 ### Layout
-- [ ] Three tabs only: Today, Progress, Settings
-- [ ] Move Diagrams and message lines out of the main bar (keep the features)
+- [x] Three tabs only: Today, Progress, Settings
+- [x] Move Diagrams and message lines out of the main bar (keep the features)
 - [ ] One calm style, large numbers, little text; motivational message is one small line
 - Rule: no focus timer
 
@@ -120,7 +121,7 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] Days ahead or behind
 
 ### Other
-- [ ] Progress tab: per round and book, expected finish date at real pace
+- [x] Progress tab: per round and book, expected finish date at real pace (finish dates for the current round only)
 - [ ] Widget and notification show today's page range
 - [x] Backup export and import include books, calendar, tasks, progress (Android: share sheet; not tested on a phone)
 - [ ] Tests for all calculations (partly: Jalali and early-reading tests)
