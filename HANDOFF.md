@@ -2,15 +2,60 @@
 
 Last updated: 11 Dey 1405
 
-## Prompt for the next chat
-Copy this, paste your token on the marked line, and attach this file.
+## Instructions for the chat receiving this file
+If the owner attached this file and sent a GitHub token (with or without other text), that is the request to start. No other prompt is needed.
 
-```
-Continue my Meridian study app: https://github.com/mahdavizadev/Meridiann (branch main).
-Read HANDOFF.md first and follow its rules. Do the next unfinished task.
-When you finish each task, update HANDOFF.md, push it, and give me the new file.
-Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
-```
+- Continue the Meridian study app: https://github.com/mahdavizadev/Meridiann (branch main).
+- This attached copy is newer than the one in the repo: commit it first, then follow its rules.
+- Do ONLY the next unfinished chunk under "New plan", then stop.
+- Commit and push in small steps, so nothing is lost if the chat hits its limit.
+- At the end, update this file (keep this section), push it and give the owner the new copy.
+- Ask anything unclear before coding.
+- Use the sent token until the owner says not to (see the token rule below).
+
+## New plan (11 Dey 1405)
+Where this differs from anything further down, this section wins.
+
+### Chunks (one per chat)
+- [ ] 1. Merge `modern-look` into main (approved). Find the owner's MCQ books app in their repos (may be private; do NOT make it public). Report how it stores questions, answers and stars, and how Meridian can get its data. Check that reading, MCQs and exams fit in each round. No other code.
+- [ ] 2. Rounds, final review, early reading, calendar dates.
+- [ ] 3. Daily hours per task and speed estimates.
+- [ ] 4. Connect Meridian to the MCQ app (ask before changing the MCQ app).
+- [ ] 5. Daily MCQ count and carry-over.
+- [ ] 6. Book exams, Rapid Review targets, final-week page marking.
+
+### Goal and dates
+- Residency exam: 9 Ordibehesht 1406. The plan starts over from 12 Dey 1405.
+- 3 main rounds (4 would be liked but does not fit), then a final 7-day rapid review, always last. Any added round goes before it.
+- R1 12 Dey to 3 Esfand, R2 4 Esfand to 5 Farvardin, R3 6 Farvardin to 1 Ordibehesht, final 2 to 8 Ordibehesht. Replace the old round dates.
+- No rest days.
+
+### Early reading (ON in round 1)
+- Ortho, Psychiatry, Pathology, in parallel with the main books. They are already last in the list.
+- Reading only: no MCQ, book exam or rapid review until each book's normal turn.
+
+### Time
+- 9 to 10 hours a day (use 9.5, editable).
+- Show sensible hours per task from the day's workload and total hours. Rough split: reading 65%, MCQ 25%, Rapid Review 10% (workload may shift it).
+- Reading speed per 30 minutes: 25 pages in some books, 18 to 20 in most, about 10 in a few. Reading includes a daily review where Anki cards are made. Do not be too generous.
+- MCQ speed: 3 to 6 a minute. Be careful.
+- Starting guesses (editable): 35 pages/hour in R1, 40 in R2, 50 in R3; 3 MCQs a minute. Correct them from actual times.
+
+### MCQs
+- Per book: pages read today / all pages in the book x total questions. Missed days carry over.
+- R1: all questions. R2 and R3: starred ones PLUS any question not studied in earlier rounds.
+- Stars are set in R1 and can be added or removed in R2 and R3.
+- In R2 and R3, "total questions" means the book's starred + unstudied questions at the start of the round.
+- About 22,000 questions now; two books of about 700 each are not imported yet.
+
+### Exams
+- Main exams are in the app calendar and can be moved. Two comprehensive exams are available on 3 and 4 Ordibehesht (the calendar shows 3 and 6: ask the owner). Leave them; the owner decides then whether to attend.
+- One single-subject exam per book or subject: mostly 60 questions, some about 30, Pediatrics and Surgery 120. About 0.3 of a day per 60 questions (scale the others). All in R1, when that book's normal reading ends. Remind, and allow recording a score.
+
+### Rapid review
+- The sheet is about 500 pages. Aim: 70 after three rounds by dropping facts that are too easy (suggested 250 after R1, 130 after R2, 70 after R3).
+- Final week: all books again in 6 days; day 7 morning, the hard books (perhaps early ones in the order); day 7 afternoon, the 70-page sheet.
+- A full reread is about 1,370 pages a day. Suggested, not yet confirmed: mark pages in R3 and reread only those.
 
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
@@ -36,9 +81,9 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Version 1.8.0 (versionCode 15): rest of chunk 6. Widget and notification rows for the reading tasks show the page range (future days assume nothing more is read until the app is opened). Progress estimates later rounds at the current pace. Today: larger countdown, small motivational line. Commit `4a9807b`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53154757950 Not checked in a browser or on a phone.
 - Version 1.8.1 (versionCode 16): the owner's 27 books (`src/lib/meridian/my-books.ts`, page 1 to the given number, none hard or early) fill the list only when it is empty. Commit `6dda048`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155105565 Not checked in a browser or on a phone.
 - Version 1.9.0 (versionCode 17): Settings tidied. All sections start closed; the book plan is split into Books (one row per book, tap to edit), Rounds (one field per round, add/remove), Study day, Rest and mock days, Where you are. Commit `f416c06`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155997615 Not checked in a browser or on a phone.
-- Next: phone check, then fix what it shows. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
+- Next: chunk 1 of "New plan". The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
 
-## Chunks (one per chat)
+## Earlier chunks (history)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
 3. Tasks: done.
