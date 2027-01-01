@@ -97,6 +97,7 @@ jobs:
           APK_CERT=$(printf '%s' "$APK_CERT" | tr '[:upper:]' '[:lower:]' | tr -d ':')
           test -n "$APK_CERT" && test "$APK_CERT" = "$KEY_CERT"
           echo "APK signature matches the persistent Meridian keystore."
+          echo "::notice title=Meridian certificate SHA-256::$APK_CERT"
       - name: Verify APK exists and is non-empty
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
