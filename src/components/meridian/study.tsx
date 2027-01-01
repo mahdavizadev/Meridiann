@@ -1,25 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { localDate } from "@/lib/meridian/dates";
 import { useMeridian } from "@/lib/meridian/store";
-import { tasksFor } from "@/lib/meridian/day-tasks";
+import { taskDay, tasksFor } from "@/lib/meridian/day-tasks";
 import { usePlanner } from "./planner-store";
 import { Button, Field } from "./ui";
 import { DailyTaskSettings, DailyTaskTracker } from "./tasks";
 
 export function Study() {
   const [now, setNow] = useState(() => new Date());
+  const plan = usePlanner((p) => p.s.plan);
+  const today = taskDay(plan, now);
   const logs = useMeridian((s) => s.logs);
   const tasks = useMeridian((s) => s.dailyTasks);
   const plans = useMeridian((s) => s.taskPlanByDate);
   const patch = useMeridian((s) => s.patch);
   const saveLog = useMeridian((s) => s.saveLog);
-  const today = localDate(now);
   const [editing, setEditing] = useState(false);
   const existing = logs.find((item) => item.date === today);
   const [hours, setHours] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const plan = usePlanner((p) => p.s.plan);
   const enabled = useMemo(() => tasksFor(tasks, plan, today).filter((task) => task.enabled), [tasks, plan, today]);
 
   useEffect(() => {

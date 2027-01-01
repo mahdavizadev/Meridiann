@@ -1,6 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { localDate } from "./dates";
-import { tasksFor } from "./day-tasks";
+import { taskDay, tasksFor } from "./day-tasks";
 import { usePlanner } from "@/components/meridian/planner-store";
 import { CATEGORY_LABEL, pickMessage } from "./engine";
 import { pickContext, useMeridian, type Data } from "./store";
@@ -16,11 +15,12 @@ let pending: Promise<void> = Promise.resolve();
 export function syncMeridianDashboardNotification(state: Data = useMeridian.getState()): Promise<void> {
   if (!Capacitor.isNativePlatform()) return Promise.resolve();
   const now = new Date();
-  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s.plan, localDate(now)), state.taskProgressByDate?.[localDate(now)] ?? {});
+  const today = taskDay(usePlanner.getState().s.plan, now);
+  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s.plan, today), state.taskProgressByDate?.[today] ?? {});
   const picked = state.active ? null : pickMessage(pickContext(state, now));
   const message = state.active?.text || picked?.text || "Choose the next useful step.";
   const category = state.active ? CATEGORY_LABEL[state.active.category] : picked ? CATEGORY_LABEL[picked.category] : "A thought to carry";
-  const hours = state.logs.find((entry) => entry.date === localDate(now))?.hours ?? 0;
+  const hours = state.logs.find((entry) => entry.date === today)?.hours ?? 0;
   const payload = {
     enabled: state.dashboardNotificationEnabled !== false,
     message,

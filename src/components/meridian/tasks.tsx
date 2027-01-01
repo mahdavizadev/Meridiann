@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type InputHTMLAttributes } from "react";
 import { useMeridian, type DailyTask } from "@/lib/meridian/store";
 import { goalPace } from "@/lib/meridian/goal";
-import { addDays, localDate, parseLocal } from "@/lib/meridian/dates";
+import { addDays, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
-import { tasksFor } from "@/lib/meridian/day-tasks";
+import { taskDay, tasksFor } from "@/lib/meridian/day-tasks";
 import { usePlanner } from "./planner-store";
 import { JalaliDateField } from "./ui";
 import { num } from "@/lib/meridian/planner";
@@ -133,11 +133,13 @@ export function useGoalPacing() {
   const tasks = useMeridian((s) => s.dailyTasks);
   const progress = useMeridian((s) => s.taskProgressByDate);
   const patch = useMeridian((s) => s.patch);
-  const [today, setToday] = useState(() => localDate());
+  const plan = usePlanner((p) => p.s.plan);
+  const [today, setToday] = useState(() => taskDay(plan));
   useEffect(() => {
-    const timer = window.setInterval(() => setToday(localDate()), 30000);
+    setToday(taskDay(plan));
+    const timer = window.setInterval(() => setToday(taskDay(plan)), 30000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [plan]);
   useEffect(() => {
     let changed = false;
     const next = tasks.map((task) => {
@@ -233,7 +235,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
                       </select>
                     </label>
                     <label className="col-span-2 flex items-center gap-2 text-xs text-muted">
-                      <input type="checkbox" checked={Boolean(task.goal)} onChange={(event) => update(task.id, { goal: event.target.checked ? { total: 300, days: 30, start: localDate() } : undefined, ...(event.target.checked ? { target: 10 } : {}) })} />
+                      <input type="checkbox" checked={Boolean(task.goal)} onChange={(event) => update(task.id, { goal: event.target.checked ? { total: 300, days: 30, start: taskDay(usePlanner.getState().s.plan) } : undefined, ...(event.target.checked ? { target: 10 } : {}) })} />
                       Finish a total by a deadline
                     </label>
                     {task.goal ? (

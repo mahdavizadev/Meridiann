@@ -1,12 +1,14 @@
+import { taskDay } from "@/lib/meridian/day-tasks";
+import { usePlanner } from "./planner-store";
 import { useMemo } from "react";
-import { lastNDays, weekdayShort } from "@/lib/meridian/dates";
+import { lastNDays, parseLocal, weekdayShort } from "@/lib/meridian/dates";
 import { useMeridian, type TaskSnapshot } from "@/lib/meridian/store";
 
 export function Diagrams() {
   const logs = useMeridian((s) => s.logs);
   const plans = useMeridian((s) => s.taskPlanByDate);
   const progress = useMeridian((s) => s.taskProgressByDate);
-  const days = lastNDays(7, new Date());
+  const days = lastNDays(7, parseLocal(taskDay(usePlanner.getState().s.plan)));
   const taskRows = useMemo(() => {
     const map = new Map<string, TaskSnapshot>();
     for (const date of days) {

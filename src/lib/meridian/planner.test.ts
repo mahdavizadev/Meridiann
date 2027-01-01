@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
-import { tasksFor, upgradeTasks } from "./day-tasks.ts";
+import { taskDay, tasksFor, upgradeTasks } from "./day-tasks.ts";
 
 test("Jalali round trip", () => assert.equal(toJalali(fromJalali("1405/10/11")), "1405/10/11"));
 
@@ -113,4 +113,11 @@ test("old task lists are upgraded once and keep every task", () => {
   ]);
   assert.deepEqual(once.map((t) => [t.id, t.title, t.target]), [["anki-due", "Anki – Due", undefined], ["rapid-review", "Rapid Review Sheet", 35], ["exam", "Exam", undefined]]);
   assert.equal(upgradeTasks(once), once);
+});
+
+test("the task day changes at the chosen day start, not at midnight", () => {
+  const plan = { dayStart: "03:00" } as Parameters<typeof taskDay>[0];
+  assert.equal(taskDay(plan, new Date(2027, 0, 2, 2, 59)), "2027-01-01");
+  assert.equal(taskDay(plan, new Date(2027, 0, 2, 3, 0)), "2027-01-02");
+  assert.equal(taskDay({ ...plan, dayStart: undefined }, new Date(2027, 0, 2, 1, 0)), "2027-01-01");
 });

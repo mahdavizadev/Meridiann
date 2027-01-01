@@ -1,7 +1,12 @@
-import { markValues, type Plan } from "./planner";
+import { markValues, studyDay, type Plan } from "./planner";
 import type { DailyTask } from "./store";
 
 export const EXAM_TASK: DailyTask = { id: "exam", title: "Exam", enabled: true, type: "checkbox" };
+
+/** The day that tasks and study logs belong to: it changes at the chosen day start. */
+export function taskDay(plan: Plan, now = new Date()): string {
+  return studyDay(now, plan.dayStart);
+}
 
 /** One day's tasks. Amounts follow the study day (1, 0.5 or 0); Exam shows on mock exam days only. */
 export function tasksFor(tasks: DailyTask[], plan: Plan, date: string): DailyTask[] {

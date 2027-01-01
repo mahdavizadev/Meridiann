@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { goalPace } from "./goal";
-import { addDays, localDate } from "./dates";
-import { tasksFor } from "./day-tasks";
+import { addDays } from "./dates";
+import { taskDay, tasksFor } from "./day-tasks";
 import { usePlanner } from "@/components/meridian/planner-store";
 import { CATEGORY_LABEL, pickMessage } from "./engine";
 import { pickContext, useMeridian, type Data } from "./store";
@@ -27,7 +27,8 @@ function upcomingDays(state: Data, today: string) {
 export async function syncMeridianWidget(state: Data = useMeridian.getState()): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   const now = new Date();
-  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s.plan, localDate(now)), state.taskProgressByDate?.[localDate(now)] ?? {});
+  const today = taskDay(usePlanner.getState().s.plan, now);
+  const rows = widgetRows(tasksFor(state.dailyTasks, usePlanner.getState().s.plan, today), state.taskProgressByDate?.[today] ?? {});
   const picked = state.active ? null : pickMessage(pickContext(state, now));
   const message = state.active?.text || picked?.text || "Choose the next useful step.";
   const category = state.active ? CATEGORY_LABEL[state.active.category] : "A thought to carry";
@@ -41,7 +42,7 @@ export async function syncMeridianWidget(state: Data = useMeridian.getState()): 
       style: state.widgetStyle ?? "message",
       font: state.widgetFont ?? "sans-serif",
       size: state.widgetSize ?? "large",
-      upcoming: JSON.stringify(upcomingDays(state, localDate(now))),
+      upcoming: JSON.stringify({ ...upcomingDays(state, today), dayStart: usePlanner.getState().s.plan.dayStart ?? "03:00" }),
     });
   } catch { /* Widget refresh is best-effort; app data remains safe. */ }
 }

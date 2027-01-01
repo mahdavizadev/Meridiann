@@ -26,12 +26,13 @@ Use this GitHub token until I tell you not to: [PASTE TOKEN HERE]
 - Version 1.4.0 (versionCode 8): first half of chunk 3. Commit `9693522`. Build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53149263164
 - Passed type-check, 48 tests, the web build and a headless browser check. Not tested on a phone.
 - Per-day task logic is `tasksFor` and `upgradeTasks` in `src/lib/meridian/day-tasks.ts`. A task's `target` is the full-day amount.
-- Next: second half of chunk 3: main book and early reading as items in the task list, own tasks with units (pages, questions, cards), and task day changing at the chosen day start instead of midnight (`localDate` in study.tsx, tasks.tsx, native-widget.ts, native-dashboard-notification.ts).
+- Version 1.4.1 (versionCode 9): chunk 3 part 2a, task day changes at the chosen day start (tasks, study log, 7-day chart, widget, notification, Android day receiver). 49 tests, type-check and web build passed. Java not compiled, not tested on a phone. The check-in streak and message alarms still use the calendar day.
+- Next: second half of chunk 3, one part per chat: 2b main book and early reading as items in the task list; 2c own tasks with units (pages, questions, cards).
 
 ## Chunks (one per chat)
 1. Data safety: done and built; waiting for the phone check.
 2. Settings: done.
-3. Tasks: first half done (MCQ, Rapid Review, Exam, scaling); second half next.
+3. Tasks: first half and part 2a done; 2b and 2c left.
 4. Time estimator.
 5. Today: round overrun, undo and missed days, days ahead or behind.
 6. Three tabs, calm style, Progress tab, widget and notification, tests.
@@ -74,7 +75,7 @@ Marks: [x] done in code, [ ] not done. "Partly" says what is missing.
 - [x] Residency exam date
 - [x] Mock exam dates marked 1, 0.5 or 0 study day
 - [x] Rest days marked 1, 0.5 or 0; unmarked = 1 (old text-box lines became rest days)
-- [x] New study day starts at a chosen time, default 3 a.m. (planner only; other tasks still change at midnight: fix in chunk 3)
+- [x] New study day starts at a chosen time, default 3 a.m. (also tasks, study log, widget and notification since 1.4.1)
 - [x] Available study hours per day
 
 ### Tasks (replace the default list, keep old records)
