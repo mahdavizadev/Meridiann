@@ -2,6 +2,7 @@
  * Local-only state. The backup file is the optional copy; nothing is uploaded.
  */
 
+import { upgradeTasks } from "./day-tasks";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { addDays, daysUntil, localDate, parseLocal } from "./dates";
@@ -158,11 +159,9 @@ const initial: Data = {
   checkIns: [],
   dailyTasks: [
     { id: "main-book", title: "Main book", enabled: false, type: "checkbox" },
-    { id: "anki-main", title: "Anki – Main book", enabled: false, type: "checkbox" },
-    { id: "anki-compensation", title: "Anki – Compensation", enabled: false, type: "checkbox" },
-    { id: "anki-due", title: "Anki – Due", enabled: false, type: "checkbox" },
-    { id: "mcq", title: "MCQ", enabled: false, type: "checkbox" },
-    { id: "rapid-review", title: "Rapid Review", enabled: false, type: "checkbox" },
+    { id: "mcq", title: "MCQ", enabled: false, type: "numeric", target: 50 },
+    { id: "rapid-review", title: "Rapid Review Sheet", enabled: false, type: "numeric", target: 20 },
+    { id: "exam", title: "Exam", enabled: true, type: "checkbox" },
   ],
   doneByDate: {},
   taskProgressByDate: {},
@@ -448,7 +447,7 @@ export const useMeridian = create<Data & Actions>()(
         next.checkIns = Array.isArray(next.checkIns) ? next.checkIns : [];
         next.fixedTimes = Array.isArray(next.fixedTimes) ? next.fixedTimes : initial.fixedTimes;
         next.dailyTasks = Array.isArray(next.dailyTasks)
-          ? next.dailyTasks.filter((t) => t && t.id && t.title).map((t) => ({
+          ? upgradeTasks(next.dailyTasks).filter((t) => t && t.id && t.title).map((t) => ({
               id: t.id,
               title: t.title,
               enabled: typeof t.enabled === "boolean" ? t.enabled : true,
@@ -539,7 +538,7 @@ export const useMeridian = create<Data & Actions>()(
       merge: (persisted, current) => {
         const stored = (persisted ?? {}) as Partial<Data>;
         const dailyTasks = Array.isArray(stored.dailyTasks)
-          ? stored.dailyTasks.filter((t) => t && t.id && t.title).map((t) => ({
+          ? upgradeTasks(stored.dailyTasks).filter((t) => t && t.id && t.title).map((t) => ({
               id: t.id,
               title: t.title,
               enabled: typeof t.enabled === "boolean" ? t.enabled : true,

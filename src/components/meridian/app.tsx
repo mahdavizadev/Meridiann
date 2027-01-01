@@ -1,4 +1,5 @@
 import { useGoalPacing } from "./tasks";
+import { usePlanner } from "./planner-store";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { AlignLeft, BarChart3, Home, SlidersHorizontal } from "lucide-react";
 import { useMeridian } from "@/lib/meridian/store";
@@ -53,6 +54,8 @@ function useBoot() {
 
     const unsubWidget = useMeridian.subscribe((state) => { void syncMeridianWidget(state); });
     const unsubDashboard = useMeridian.subscribe((state) => { void syncMeridianDashboardNotification(state); });
+    // Rest and mock days live in the planner and change today's tasks.
+    const unsubPlanner = usePlanner.subscribe(() => { void syncMeridianWidget(); void syncMeridianDashboardNotification(); });
     const unsubStore = useMeridian.subscribe((state, previous) => {
       if (state.theme !== previous.theme) applyTheme();
       const active = state.active;
@@ -89,6 +92,7 @@ function useBoot() {
       unsubStore();
       unsubWidget();
       unsubDashboard();
+      unsubPlanner();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };

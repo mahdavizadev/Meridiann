@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dayValues, markValues, studyDay, fromJalali, pages, readThrough, startAt, toJalali, today, unread, upTo, upgrade } from "./planner.ts";
+import { tasksFor, upgradeTasks } from "./day-tasks.ts";
 
 test("Jalali round trip", () => assert.equal(toJalali(fromJalali("1405/10/11")), "1405/10/11"));
 
@@ -93,4 +94,23 @@ test("the study day starts at the chosen time", () => {
   assert.equal(studyDay(at(3, 0)), "2027-01-02");
   assert.equal(studyDay(at(4, 29), "04:30"), "2027-01-01");
   assert.equal(studyDay(at(0, 0), "00:00"), "2027-01-02");
+});
+
+test("task amounts follow the study day; Exam shows on mock days only", () => {
+  const tasks = upgradeTasks([{ id: "mcq", title: "MCQ", enabled: true, type: "checkbox", target: 100 }]);
+  const plan = { start: "2027-01-01", rounds: [10], days: "", hard: 1.5, books: [], marks: {
+    "2027-01-02": { v: 0.5 as const, mock: false }, "2027-01-03": { v: 0 as const, mock: true } } };
+  const on = (date: string) => tasksFor(tasks, plan, date).map((t) => [t.id, t.target]);
+  assert.deepEqual(on("2027-01-01"), [["mcq", 50]]);
+  assert.deepEqual(on("2027-01-02"), [["mcq", 25]]);
+  assert.deepEqual(on("2027-01-03"), [["exam", undefined]]);
+});
+
+test("old task lists are upgraded once and keep every task", () => {
+  const once = upgradeTasks([
+    { id: "anki-due", title: "Anki – Due", enabled: true, type: "checkbox" },
+    { id: "rapid-review", title: "Rapid Review", enabled: true, type: "numeric", target: 35 },
+  ]);
+  assert.deepEqual(once.map((t) => [t.id, t.title, t.target]), [["anki-due", "Anki – Due", undefined], ["rapid-review", "Rapid Review Sheet", 35], ["exam", "Exam", undefined]]);
+  assert.equal(upgradeTasks(once), once);
 });

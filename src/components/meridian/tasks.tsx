@@ -3,17 +3,17 @@ import { useMeridian, type DailyTask } from "@/lib/meridian/store";
 import { goalPace } from "@/lib/meridian/goal";
 import { addDays, localDate, parseLocal } from "@/lib/meridian/dates";
 import { toJalali } from "@/lib/meridian/planner";
+import { tasksFor } from "@/lib/meridian/day-tasks";
+import { usePlanner } from "./planner-store";
 import { JalaliDateField } from "./ui";
 import { num } from "@/lib/meridian/planner";
 import { Button, Field, Section } from "./ui";
 
 const STARTER_TASKS = [
   { id: "main-book", title: "Main book" },
-  { id: "anki-main", title: "Anki – Main book" },
-  { id: "anki-compensation", title: "Anki – Compensation" },
-  { id: "anki-due", title: "Anki – Due" },
   { id: "mcq", title: "MCQ" },
-  { id: "rapid-review", title: "Rapid Review" },
+  { id: "rapid-review", title: "Rapid Review Sheet" },
+  { id: "exam", title: "Exam" },
 ];
 
 /** Can be emptied while typing; saves each valid number and restores the last one if left empty. */
@@ -54,7 +54,8 @@ export function DailyTaskTracker({ date }: { date: string }) {
   const tasks = useMeridian((s) => s.dailyTasks);
   const progressByDate = useMeridian((s) => s.taskProgressByDate);
   const patch = useMeridian((s) => s.patch);
-  const enabled = tasks.filter((task) => task.enabled);
+  const plan = usePlanner((p) => p.s.plan);
+  const enabled = tasksFor(tasks, plan, date).filter((task) => task.enabled);
   const progress = progressByDate[date] ?? {};
 
   function update(taskId: string, value: number) {
@@ -63,7 +64,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
   }
 
   function adjust(taskId: string, direction: -1 | 1) {
-    const task = tasks.find((item) => item.id === taskId);
+    const task = enabled.find((item) => item.id === taskId);
     const step = Math.max(1, Math.floor(task?.step ?? ((task?.target ?? 100) >= 100 ? 10 : 1)));
     const current = progress[taskId] ?? 0;
     update(taskId, Math.max(0, Math.min(1000000, current + direction * step)));
@@ -73,7 +74,7 @@ export function DailyTaskTracker({ date }: { date: string }) {
     return (
       <section className="min-h-0 flex-1 rounded-card border border-line bg-elev p-4">
         <h2 className="font-serif text-xl">Today’s tasks</h2>
-        <p className="mt-2 text-sm text-muted">Choose the tasks you want to track in Plan.</p>
+        <p className="mt-2 text-sm text-muted">No tasks for today. Turn tasks on under Edit tasks.</p>
       </section>
     );
   }
@@ -209,7 +210,8 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
                 Active
               </label>
             </div>
-            {task.enabled ? (
+            {task.id === "exam" ? <p className="mt-1 text-xs text-muted">Shows by itself on mock exam days.</p> : null}
+            {task.enabled && task.id !== "exam" ? (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-xs text-muted">Tracking type
                   <select value={task.type} onChange={(event) => update(task.id, { type: event.target.value as DailyTask["type"] })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
@@ -219,7 +221,7 @@ export function DailyTaskSettings({ defaultOpen }: { defaultOpen?: boolean }) {
                 </label>
                 {task.type === "numeric" ? (
                   <>
-                    <label className="flex flex-col gap-2"><span className="text-sm text-muted">{task.goal ? "Daily target (automatic)" : "Daily target"}</span><NumberInput min={1} max={1000000} value={task.target ?? 100} onSave={(n) => update(task.id, { target: n })} disabled={Boolean(task.goal)} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
+                    <label className="flex flex-col gap-2"><span className="text-sm text-muted">{task.goal ? "Daily target (automatic)" : task.id === "mcq" ? "Questions on a full day" : task.id === "rapid-review" ? "Pages on a full day" : "Amount on a full day"}</span><NumberInput min={1} max={1000000} value={task.target ?? 100} onSave={(n) => update(task.id, { target: n })} disabled={Boolean(task.goal)} className="h-11 w-full rounded-control border border-line bg-elev px-3 text-base text-fg outline-none" /></label>
                     <label className="flex flex-col gap-1 text-xs text-muted">Quick increment
                       <select value={String(task.step ?? ((task.target ?? 100) >= 100 ? 10 : 1))} onChange={(event) => update(task.id, { step: Math.max(1, Number(event.target.value) || 1) })} className="h-10 rounded-control border border-line bg-bg px-2 text-sm text-fg">
                         <option value="1">+1 · Fine</option>

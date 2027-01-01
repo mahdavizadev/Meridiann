@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { localDate } from "@/lib/meridian/dates";
 import { useMeridian } from "@/lib/meridian/store";
+import { tasksFor } from "@/lib/meridian/day-tasks";
+import { usePlanner } from "./planner-store";
 import { Button, Field } from "./ui";
 import { DailyTaskSettings, DailyTaskTracker } from "./tasks";
 
@@ -17,7 +19,8 @@ export function Study() {
   const [hours, setHours] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const enabled = useMemo(() => tasks.filter((task) => task.enabled), [tasks]);
+  const plan = usePlanner((p) => p.s.plan);
+  const enabled = useMemo(() => tasksFor(tasks, plan, today).filter((task) => task.enabled), [tasks, plan, today]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60000);
@@ -38,14 +41,16 @@ export function Study() {
   }, [today]);
 
   useEffect(() => {
-    const byId = new Map((plans[today] ?? []).map((task) => [task.id, task]));
+    // Drop tasks that today's mark removes (a rest or mock day changed after the snapshot).
+    const gone = new Set(tasks.filter((task) => !tasksFor(tasks, plan, today).some((item) => item.id === task.id)).map((task) => task.id));
+    const byId = new Map((plans[today] ?? []).filter((task) => !gone.has(task.id)).map((task) => [task.id, task]));
     for (const { id, title, type, target } of enabled) byId.set(id, { id, title, type, target });
     const next = [...byId.values()];
     const previous = plans[today] ?? [];
     if (JSON.stringify(previous) !== JSON.stringify(next)) {
       patch({ taskPlanByDate: { ...useMeridian.getState().taskPlanByDate, [today]: next } });
     }
-  }, [today, enabled, plans, patch]);
+  }, [today, tasks, plan, enabled, plans, patch]);
 
   function saveStudyHours() {
     const value = hours.trim() === "" ? 0 : Number(hours);
