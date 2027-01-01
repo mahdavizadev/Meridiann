@@ -114,7 +114,10 @@ Checked, no app code changed:
 - MCQ Books is still 1.28.1 (versionCode 65). The token can push to both repos. Both repos are public.
 - The provider needs no database change: total, `starred`, `seen` (unstudied = not seen) and `lastSeenAt` (answered today) are enough.
 - The Meridian certificate fingerprint is needed to limit the provider. Job logs can't be downloaded from the chat sandbox; have the Meridian workflow print it as a `::notice::` and read the check-run annotations.
-- Waiting for the owner: how to get the data, and what to do with MCQ Books' old 4-round calendar.
+- (Settled by 4a: a read-only provider, and a new calendar in MCQ Books.)
+- **4a done** (found already pushed, not recorded): MCQ Books 1.29.0, Android commit `e1be214` (`data/share/MeridianProvider.kt`), and `4e5160a` changes its calendar to three new rounds from 12 Dey 1405. APK build passed: https://github.com/mahdavizadev/Android/actions/runs/53165987976
+- **4b done:** Meridian 1.13.0 (versionCode 21), commit `1f32246`: `McqBooksPlugin.java`, `<queries>` in the manifest, Settings > MCQ Books > Read question counts (`mcq-books.tsx`). Nothing is saved yet. Type-check, 67 tests, web build and APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53167024375 The link between the two apps is not tested on a phone.
+- **Next: 4c.** Ask the owner for the names and counts shown in Settings > MCQ Books, then map them to Meridian's books and keep each book's `pool` (starred + unstudied) at the start of R2 and R3. `seen_since` is counted from the study day start.
 
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
