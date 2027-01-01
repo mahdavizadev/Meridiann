@@ -162,8 +162,8 @@ export function Plan() {
 
   return (
     <div className="flex flex-col gap-1 pb-8">
-      <header className="mb-3 pt-1"><p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Preferences and setup</p><h1 className="mt-1 font-serif text-3xl tracking-tight">Settings</h1></header>
-      <Section title="Exam" collapsible defaultOpen>
+      <header className="mb-3 pt-1"><p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Tap a section to open it</p><h1 className="mt-1 font-serif text-3xl tracking-tight">Settings</h1></header>
+      <Section title="Exam" collapsible>
         <label className="flex flex-col gap-2">
           <span className="text-sm text-muted">Which exam</span>
           <select
@@ -196,7 +196,7 @@ export function Plan() {
 
       <BookPlan />
       <DailyTaskSettings />
-      <Section title="Home-screen widget" collapsible defaultOpen>
+      <Section title="Home-screen widget" collapsible>
         <Segmented label="Widget emphasis" value={widgetStyle} onChange={(value) => patch({ widgetStyle: value })} options={[{ id: "message", label: "Message first" }, { id: "tasks", label: "Tasks first" }]} />
         <p className="text-sm text-muted">Font</p>
         <Segmented label="Widget font" value={widgetFont} onChange={(value) => patch({ widgetFont: value })} options={[{ id: "sans-serif", label: "Clean" }, { id: "serif", label: "Serif" }, { id: "sans-serif-condensed", label: "Condensed" }, { id: "monospace", label: "Mono" }]} />

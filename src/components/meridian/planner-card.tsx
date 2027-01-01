@@ -287,48 +287,77 @@ export function BookPlan() {
   const setPlan = (p: Partial<Plan>) => save({ ...s, plan: { ...plan, ...p } });
   const setBook = (i: number, b: Partial<Book>) => setPlan({ books: plan.books.map((x, j) => (j === i ? { ...x, ...b } : x)) });
   const restart = (pos: Pos, round: number) => save(setPosition(s, studyDay(new Date(), plan.dayStart), pos, round));
+  const move = (from: number, to: number) => { const books = [...plan.books]; books.splice(to, 0, ...books.splice(from, 1)); setPlan({ books }); };
   return (
-    <Section title="Book plan" collapsible defaultOpen>
+    <>
+      <Section title={`Books (${plan.books.length})`} collapsible>
+        <p className="text-xs text-muted">In study order. Tap a book to edit it.</p>
+        <div className="divide-y divide-line">
           {plan.books.map((b, i) => (
-            <div key={b.id} className="flex flex-col gap-1 border-b border-line pb-2">
-              <Field name="Book" value={b.name} save={(name) => setBook(i, { name })} />
-              <div className="flex gap-2">
-                <Field name="First page" value={String(b.first)} save={(v) => setBook(i, { first: num(v) || 1 })} />
-                <Field name="Last page" value={String(b.last)} save={(v) => setBook(i, { last: num(v) || 1 })} />
-                <Field name="Skip (10-20, 35)" value={b.skip} save={(skip) => setBook(i, { skip })} />
+            <details key={b.id}>
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
+                <span>{i + 1}. <bdi>{b.name}</bdi></span>
+                <span className="text-xs text-muted">{[`${b.first}–${b.last}`, b.hard ? "hard" : "", b.early ? "early" : ""].filter(Boolean).join(" · ")}</span>
+              </summary>
+              <div className="flex flex-col gap-2 pb-3">
+                <Field name="Name" value={b.name} save={(name) => setBook(i, { name })} />
+                <div className="grid grid-cols-2 gap-2">
+                  <Field name="First page" value={String(b.first)} save={(v) => setBook(i, { first: num(v) || 1 })} />
+                  <Field name="Last page" value={String(b.last)} save={(v) => setBook(i, { last: num(v) || 1 })} />
+                </div>
+                <Field name="Skip pages (10-20, 35)" value={b.skip} save={(skip) => setBook(i, { skip })} />
+                <div className="flex gap-5 text-sm">
+                  <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={b.hard} onChange={(e) => setBook(i, { hard: e.target.checked })} /> Hard</label>
+                  <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={b.early} onChange={(e) => setBook(i, { early: e.target.checked })} /> Early reading</label>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <button className={btn} disabled={i === 0} onClick={() => move(i, i - 1)}>Move up</button>
+                  <button className={btn} disabled={i === plan.books.length - 1} onClick={() => move(i, i + 1)}>Move down</button>
+                  <button className={btn} onClick={() => window.confirm(`Remove ${b.name}?`) && setPlan({ books: plan.books.filter((_, j) => j !== i) })}>Remove</button>
+                </div>
               </div>
-              <div className="flex gap-3 text-sm">
-                <label><input type="checkbox" checked={b.hard} onChange={(e) => setBook(i, { hard: e.target.checked })} /> Hard</label>
-                <label><input type="checkbox" checked={b.early} onChange={(e) => setBook(i, { early: e.target.checked })} /> Early reading</label>
-                {i > 0 ? <button onClick={() => setPlan({ books: plan.books.map((x, j) => (j === i - 1 ? b : j === i ? plan.books[i - 1]! : x)) })}>Move up</button> : null}
-                <button onClick={() => window.confirm(`Remove ${b.name}?`) && setPlan({ books: plan.books.filter((_, j) => j !== i) })}>Remove</button>
-              </div>
-            </div>
+            </details>
           ))}
+        </div>
           <button className={btn} onClick={() => setPlan({ books: [...plan.books, { id: `b${Date.now().toString(36)}`, name: "New book", first: 1, last: 100, skip: "", hard: false, early: false }] })}>Add book</button>
+      </Section>
+      <Section title="Rounds" collapsible>
           <JalaliDateField label="Start date (1405/10/11)" value={plan.start} onSave={(start) => setPlan({ start })} />
-          <Field name="Study days per round" value={plan.rounds.join(", ")} save={(v) => { const r = latin(v).split(",").map(Number).filter((n) => n > 0); if (r.length) setPlan({ rounds: r }); }} />
+        <div className="grid grid-cols-3 gap-2">
+          {plan.rounds.map((days, i) => (
+            <Field key={i} name={`Round ${i + 1} days`} value={String(days)} save={(v) => { const n = Math.floor(num(v)); if (n > 0) setPlan({ rounds: plan.rounds.map((x, j) => (j === i ? n : x)) }); }} />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button className={btn} onClick={() => setPlan({ rounds: [...plan.rounds, 30] })}>Add round</button>
+          <button className={btn} disabled={plan.rounds.length <= s.round + 1} onClick={() => setPlan({ rounds: plan.rounds.slice(0, -1) })}>Remove last</button>
+        </div>
           <div className="flex flex-wrap gap-3 text-sm">
             <span className="text-muted">Early reading in</span>
             {plan.rounds.map((_, i) => (
               <label key={i}><input type="checkbox" checked={earlyIn(plan, i)} onChange={(e) => setPlan({ earlyOn: plan.rounds.map((__, j) => (j === i ? e.target.checked : earlyIn(plan, j))) })} /> Round {i + 1}</label>
             ))}
           </div>
+      </Section>
+      <Section title="Study day" collapsible>
           <Field name="Hard page counts as" value={String(plan.hard)} save={(v) => setPlan({ hard: num(v) || 1.5 })} />
           <Field name="Study hours available per day" value={plan.hours ? String(plan.hours) : ""} save={(v) => setPlan({ hours: Math.min(24, Math.max(0, num(v) || 0)) })} />
           <label className="block text-xs text-muted">New study day starts at
             <input type="time" className={box} value={plan.dayStart ?? "03:00"} onChange={(e) => e.target.value && setPlan({ dayStart: e.target.value })} />
           </label>
+      </Section>
+      <Section title="Rest and mock days" collapsible>
           <DayMarks title="Mock exam days" mock plan={plan} save={setPlan} />
           <DayMarks title="Rest days" mock={false} plan={plan} save={setPlan} />
-          {all.length ? (
-            <>
+      </Section>
+      {all.length ? (
+        <Section title="Where you are" collapsible>
               <Field name="Current round" value={String(s.round + 1)} save={(v) => num(v) >= 1 && restart(s.pos, Math.min(plan.rounds.length, Math.floor(num(v))) - 1)} />
               <p className="text-xs text-muted">Set counts every page before that one, in book order, as read.</p>
               <Position title="Where you are now" plan={plan} list={all} done={s.pos.m} save={(m) => restart({ ...s.pos, m }, s.round)} />
               {earlyIn(plan, s.round) && earlyAll.length ? <Position title="Early reading: where you are" plan={plan} list={earlyAll} done={s.pos.e} save={(e) => restart({ ...s.pos, e }, s.round)} /> : null}
-            </>
-          ) : null}
-    </Section>
+        </Section>
+      ) : null}
+    </>
   );
 }
