@@ -167,7 +167,7 @@ export function MeridianApp() {
   return (
     <div className="safe-top mx-auto flex h-dvh w-full max-w-lg flex-col overflow-hidden px-5">
       <header className="mb-3 shrink-0">
-        <p className="font-serif text-lg tracking-tight">Meridian</p>
+        <p className="flex items-center gap-2 text-lg font-semibold tracking-tight"><span aria-hidden="true" className="size-2.5 rounded-full bg-accent shadow-[0_0_12px_var(--accent)]" />Meridian</p>
       </header>
       <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={view === "today" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-24" : "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-32"}>
         {view === "today" ? <Today /> : null}
@@ -176,8 +176,8 @@ export function MeridianApp() {
         {view === "lines" ? <Lines /> : null}
         {view === "plan" ? <Plan /> : null}
       </main>
-      <nav className="nav-safe fixed inset-x-0 bottom-0 border-t border-line bg-bg" aria-label="Primary">
-        <div className="mx-auto grid max-w-lg grid-cols-3">
+      <nav className="nav-safe fixed inset-x-0 bottom-0 bg-linear-to-t from-bg from-60% to-transparent px-4 pt-3" aria-label="Primary">
+        <div className="mx-auto mb-3 grid max-w-md grid-cols-3 gap-1 rounded-full border border-line bg-elev/90 p-1.5 shadow-2xl backdrop-blur-xl">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = view === item.id || (item.id === "progress" && (view === "diagrams" || view === "lines"));
@@ -188,11 +188,11 @@ export function MeridianApp() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => setView(item.id)}
                 className={cn(
-                  "press flex min-h-16 flex-col items-center justify-center gap-1 text-xs",
-                  active ? "text-fg" : "text-muted",
+                  "press flex min-h-14 flex-col items-center justify-center gap-1 rounded-full text-xs font-medium",
+                  active ? "bg-accent/15 text-accent-ink" : "text-muted",
                 )}
               >
-                <Icon className="size-[18px]" strokeWidth={1.5} />
+                <Icon className="size-[18px]" strokeWidth={active ? 2.25 : 1.75} />
                 {item.label}
               </button>
             );

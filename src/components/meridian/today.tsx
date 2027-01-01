@@ -47,7 +47,7 @@ export function Today() {
   return (
     <div className="flex flex-col gap-3 py-1">
       <PlannerCard />
-      <header className="flex shrink-0 items-center justify-between gap-3">
+      <header className="flex shrink-0 items-center justify-between gap-3 rounded-card border border-line bg-linear-to-br from-accent/20 to-elev p-4">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium tracking-wide">{name}</p>
           <p className="mt-0.5 text-xs text-muted">{phase ? PHASE_META[phase].label : "Your preparation"}</p>
@@ -56,12 +56,12 @@ export function Today() {
           {notify ? <Bell className="size-4 text-accent" /> : <BellOff className="size-4" />}{notify ? "Notif on" : "Notif off"}
         </button>
         <div className="shrink-0 text-right">
-          <p className="font-serif text-5xl leading-none tabular-nums">{days == null ? "—" : days > 0 ? days : days === 0 ? "0" : "—"}</p>
+          <p className="text-6xl font-semibold leading-none tracking-tighter tabular-nums">{days == null ? "—" : days > 0 ? days : days === 0 ? "0" : "—"}</p>
           <p className="mt-1 text-[11px] text-muted">{days === 0 ? "exam day" : days != null && days > 0 ? "days remaining" : "exam date passed"}</p>
         </div>
       </header>
       <section className="shrink-0">
-        <div className="rise rounded-card bg-elev px-5 py-4 shadow-lg">
+        <div className="rise rounded-card border border-line bg-elev/60 px-5 py-4">
           <div className="mb-2 flex items-center justify-between gap-3">
             
             {active ? <button type="button" aria-label={favorites.includes(active.messageId) ? "Unsave line" : "Save line"} onClick={() => toggleFavorite(active.messageId)} className="press grid size-10 shrink-0 place-items-center"><Star className={cn("size-5", favorites.includes(active.messageId) ? "fill-accent text-accent" : "text-muted")} strokeWidth={1.5} /></button> : null}

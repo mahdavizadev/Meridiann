@@ -5,8 +5,8 @@ import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
 import { JalaliDateField, Section } from "./ui";
 
-const box = "w-full rounded-control border border-line bg-elev p-2 text-sm";
-const btn = "min-h-11 rounded-control border border-line bg-elev px-3 text-sm";
+const box = "w-full min-h-11 rounded-control border border-line bg-inset px-3 text-sm";
+const btn = "press min-h-11 rounded-control border border-line bg-inset px-4 text-sm font-semibold";
 
 function Field({ name, value, save }: { name: string; value: string; save: (v: string) => void }) {
   return (
@@ -206,7 +206,7 @@ export function PlannerCard() {
   const skipRound = () => window.confirm(`Leave ${leftNow} pages unread in this round and start round ${s.round + 2}?`) && restart({ m: {}, e: {} }, s.round + 1);
 
   return (
-    <section className="flex flex-col gap-2 rounded-control border border-line p-3">
+    <section className="flex flex-col gap-2 rounded-card border border-line bg-elev p-4">
       <p className="text-sm text-muted">
         {toJalali(date)} · Round {s.round + 1} of {plan.rounds.length}
         {examDate ? ` · ${Math.round((Date.parse(examDate) - Date.parse(date)) / 864e5)} days to exam` : ""}
@@ -228,7 +228,7 @@ export function PlannerCard() {
         </>
       ) : (
         <>
-          <p className="text-2xl">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
+          <p className="text-3xl font-semibold tracking-tight">{label(t.main, 0, t.main.length) || (t.early.length ? "" : "Rest day")}</p>
           {t.early.length ? <p className="text-lg">Early: {label(t.early, 0, t.early.length)}</p> : null}
           <p className="text-sm text-muted">{t.main.length + t.early.length} pages · about {duration(minutes)}</p>
           {plan.hours && minutes > plan.hours * 60 ? <p className="text-sm text-warn">Reading alone is more than your {plan.hours} h for a day.</p> : null}

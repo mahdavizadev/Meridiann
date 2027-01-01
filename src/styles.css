@@ -10,7 +10,7 @@
 
 @theme inline {
   --font-sans: "IBM Plex Sans", "Segoe UI", sans-serif;
-  --font-serif: "Newsreader", Georgia, serif;
+  --font-serif: "IBM Plex Sans", "Segoe UI", sans-serif;
   --color-bg: var(--bg);
   --color-elev: var(--elev);
   --color-inset: var(--inset);
@@ -22,15 +22,15 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-ink: var(--accent-ink);
   --color-warn: var(--warn);
-  --radius-control: 0.75rem;
-  --radius-card: 1.25rem;
+  --radius-control: 0.9rem;
+  --radius-card: 1.5rem;
 }
 
 :root {
   color-scheme: dark;
-  --bg: #0e0f10;
-  --elev: #17191b;
-  --inset: #222528;
+  --bg: #0b0d10;
+  --elev: #15181d;
+  --inset: #222730;
   --fg: #eceae4;
   --muted: #a39e94;
   --faint: #7c776e;
@@ -107,8 +107,8 @@ body {
   font-family: var(--font-serif);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 0.88;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
   font-size: clamp(4.75rem, 18vw, 7.25rem);
   min-height: 0.9em;
 }
@@ -174,4 +174,40 @@ body {
   .word-day {
     font-size: clamp(2.25rem, 14vh, 3.25rem);
   }
+}
+
+/* Modern surface layer: looks only. */
+body {
+  background: radial-gradient(120% 45% at 50% 0%, color-mix(in oklab, var(--accent) 13%, transparent), transparent 70%) fixed, var(--bg);
+}
+h1, h2, h3, summary { font-weight: 600; letter-spacing: -0.02em; }
+summary::-webkit-details-marker { display: none; }
+details > summary > span[aria-hidden] { transition: rotate 200ms var(--ease); }
+details[open] > summary > span[aria-hidden] { rotate: 180deg; }
+.rounded-card { box-shadow: inset 0 1px 0 color-mix(in oklab, var(--fg) 6%, transparent); }
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea {
+  border-radius: var(--radius-control);
+  transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+input:not([type="checkbox"]):focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+input[type="checkbox"] {
+  appearance: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--faint);
+  display: grid;
+  place-content: center;
+}
+input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 0.35rem;
+  height: 0.7rem;
+  border: solid var(--accent-fg);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
 }

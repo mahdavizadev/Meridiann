@@ -3,8 +3,8 @@ import { studyDay, toJalali } from "@/lib/meridian/planner";
 import { usePlanner } from "./planner-store";
 
 const Bar = ({ read, total }: { read: number; total: number }) => (
-  <div className="h-1 overflow-hidden rounded-full bg-line">
-    <div className="h-full bg-fg" style={{ width: `${total ? (read / total) * 100 : 0}%` }} />
+  <div className="h-2 overflow-hidden rounded-full bg-inset">
+    <div className="h-full rounded-full bg-accent" style={{ width: `${total ? (read / total) * 100 : 0}%` }} />
   </div>
 );
 
@@ -18,7 +18,7 @@ export function Progress({ open }: { open: (view: "diagrams" | "lines") => void 
     <div className="flex flex-col gap-5">
       <header>
         <p className="text-sm text-muted">Round {s.round + 1} of {s.plan.rounds.length}</p>
-        <h1 className="font-serif text-5xl tracking-tight">{p.total ? Math.floor((p.read / p.total) * 100) : 0}%</h1>
+        <h1 className="text-7xl font-semibold tracking-tighter tabular-nums">{p.total ? Math.floor((p.read / p.total) * 100) : 0}%</h1>
         <p className="text-sm text-muted">{p.read} of {p.total} pages</p>
         {p.finish ? (
           <p className={exam && p.finish >= exam ? "text-sm text-warn" : "text-sm"}>
