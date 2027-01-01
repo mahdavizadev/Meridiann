@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MeridianWidgetPlugin.class);
         registerPlugin(MeridianDashboardPlugin.class);
         registerPlugin(MeridianNativePlugin.class);
+        registerPlugin(McqBooksPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

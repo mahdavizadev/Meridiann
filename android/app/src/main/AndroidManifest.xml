@@ -48,6 +48,11 @@
     </receiver>
   </application>
 
+    <!-- Lets Android 11+ show MCQ Books to Meridian, to read its question counts. -->
+    <queries>
+        <package android:name="com.mcqbooks.study" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

@@ -4,6 +4,7 @@ import { available, duration, pageMinutes } from "@/lib/meridian/time";
 import { usePlanner } from "./planner-store";
 import { useMeridian } from "@/lib/meridian/store";
 import { JalaliDateField, Section } from "./ui";
+import { McqBooks } from "./mcq-books";
 
 const box = "w-full min-h-11 rounded-control border border-line bg-inset px-3 text-sm";
 const btn = "press min-h-11 rounded-control border border-line bg-inset px-4 text-sm font-semibold";
@@ -386,6 +387,7 @@ export function BookPlan() {
               {earlyIn(plan, s.round) && earlyAll.length ? <Position title="Early reading: where you are" plan={plan} list={earlyAll} done={s.pos.e} save={(e) => restart({ ...s.pos, e }, s.round)} /> : null}
         </Section>
       ) : null}
+      <McqBooks />
     </>
   );
 }
