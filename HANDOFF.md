@@ -17,7 +17,7 @@ If the owner attached this file and sent a GitHub token (with or without other t
 Where this differs from anything further down, this section wins.
 
 ### Chunks (one per chat)
-- [ ] 1. Merge `modern-look` into main (approved). Find the owner's MCQ books app in their repos (may be private; do NOT make it public). Report how it stores questions, answers and stars, and how Meridian can get its data. Check that reading, MCQs and exams fit in each round. No other code.
+- [x] 1. Merge `modern-look` into main (approved). Find the owner's MCQ books app in their repos (may be private; do NOT make it public). Report how it stores questions, answers and stars, and how Meridian can get its data. Check that reading, MCQs and exams fit in each round. No other code.
 - [ ] 2. Rounds, final review, early reading, calendar dates.
 - [ ] 3. Daily hours per task and speed estimates.
 - [ ] 4. Connect Meridian to the MCQ app (ask before changing the MCQ app).
@@ -57,6 +57,31 @@ Where this differs from anything further down, this section wins.
 - Final week: all books again in 6 days; day 7 morning, the hard books (perhaps early ones in the order); day 7 afternoon, the 70-page sheet.
 - A full reread is about 1,370 pages a day. Suggested, not yet confirmed: mark pages in R3 and reread only those.
 
+## Chunk 1 report (11 Dey 1405)
+### MCQ app
+- `MCQBooks/` in https://github.com/mahdavizadev/Android (main). This repo is PUBLIC, including the app's debug signing key (`debug.keystore.base64`). Nothing was changed there.
+- `com.mcqbooks.study`, 1.28.1 (versionCode 65), Kotlin. Offline, no INTERNET permission, no exported provider, `allowBackup=false`.
+- Room database `mcq.db` (version 13). `books` (unique name); `questions`: `answerLabel`, `answerImagePath` (answer is the printed image), `starred`, `seen`, `seenCount`, `removed`. Star changes per round in `star_events`; right/wrong history in `question_stats`; visits in `round_visits`.
+- Settings has a progress export (JSON). It lists only touched questions (except text books' source), so it has no per-book totals.
+- It has its own daily plan (Today card) and calendar, with 4 old rounds.
+
+### How Meridian can get the data
+- Proposed, needs the owner's OK: a small read-only ContentProvider in MCQ Books giving per book total, starred, unstudied and answered today, limited to Meridian's package and certificate. Meridian reads it with a small native plugin. Book names need a mapping.
+- Without changing MCQ Books: importing the export file by hand, but totals would have to be typed.
+
+### Fit check
+Assumes 9.5 h; 8,222 pages (the 27 books); 23,400 questions; 3 MCQs a minute; 35/40/50 pages an hour; Rapid Review 0.95 h a day; about 7.2 days of book exams in R1; each calendar exam costs one day.
+- R1 (52 days, about 43.8 usable): 188 pages and 534 questions a day, about 9.3 h. Fits, with almost no margin.
+- R2 (31 days, 29 with 2 exams): 284 pages, 7.1 h reading. MCQs fit only if starred + unstudied is at most about 7,500 (32%).
+- R3 (27 days, 22 with 5 exams): 374 pages, 7.5 h reading. At most about 4,000 questions (18%).
+- If calendar exams cost no time: about 46% in R2 and 51% in R3.
+- The final 7 days were not checked (see Rapid review).
+
+### Open questions
+- Comprehensive exams: 3 and 4, or 3 and 6 Ordibehesht? (MCQ Books' calendar has 3 and 6 Ordibehesht 1406.)
+- How much of a day does each calendar exam take?
+- OK to change MCQ Books as above (chunk 4)?
+
 ## Rules for every chat
 - **Token:** the owner allows using the pasted token until they say stop. Never write it into a file, commit, ZIP or git config. Never force-push. It expires 6 Bahman 1405. The repo is public.
 - **Update this file** after each task (status, notes, date), commit it to the repo root, and give the owner the new copy. Use `[skip ci]` for commits that only change documents.
@@ -81,8 +106,8 @@ Where this differs from anything further down, this section wins.
 - Version 1.8.0 (versionCode 15): rest of chunk 6. Widget and notification rows for the reading tasks show the page range (future days assume nothing more is read until the app is opened). Progress estimates later rounds at the current pace. Today: larger countdown, small motivational line. Commit `4a9807b`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53154757950 Not checked in a browser or on a phone.
 - Version 1.8.1 (versionCode 16): the owner's 27 books (`src/lib/meridian/my-books.ts`, page 1 to the given number, none hard or early) fill the list only when it is empty. Commit `6dda048`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155105565 Not checked in a browser or on a phone.
 - Version 1.9.0 (versionCode 17): Settings tidied. All sections start closed; the book plan is split into Books (one row per book, tap to edit), Rounds (one field per round, add/remove), Study day, Rest and mock days, Where you are. Commit `f416c06`, type-check, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53155997615 Not checked in a browser or on a phone.
-- Version 1.10.0 (versionCode 18): visual refresh (floating tab bar, sans headings, countdown card, round checkboxes, inputs, progress bars, reading card). No logic changes. Approved and merged into main on 12 Dey 1405. Not tested on a phone.
-- Next: chunk 1 of "New plan". The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
+- Version 1.10.0 (versionCode 18): visual refresh (floating tab bar, sans headings, countdown card, round checkboxes, inputs, progress bars, reading card). No logic changes. Approved and merged into main on 11 Dey 1405 (commit `33e0db1`, 61 tests and web build passed, APK build passed: https://github.com/mahdavizadev/Meridiann/actions/runs/53162107683). Not tested on a phone.
+- Next: chunk 2 of "New plan" (ask the open questions in "Chunk 1 report" first). The phone check is still pending. The calm style was applied to Today's countdown and message only; Settings, Progress and the task list were not restyled.
 
 ## Earlier chunks (history)
 1. Data safety: done and built; waiting for the phone check.
